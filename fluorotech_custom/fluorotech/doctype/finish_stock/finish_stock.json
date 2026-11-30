@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
- "autoname": "WO-FS-.YY.-.MM.-.###",
+ "autoname": "WO-FS-.YY.MM.-.###",
  "creation": "2026-11-25 15:29:04.688132",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -165,7 +165,7 @@
    "link_fieldname": "custom_finish_stock"
   }
  ],
- "modified": "2026-11-27 15:01:45.011510",
+ "modified": "2026-11-29 19:00:23.931544",
  "modified_by": "Administrator",
  "module": "Fluorotech",
  "name": "Finish Stock",
