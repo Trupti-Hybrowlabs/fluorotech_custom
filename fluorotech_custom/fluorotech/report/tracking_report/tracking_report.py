@@ -3,6 +3,7 @@
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 
 
 def execute(filters=None):
@@ -74,19 +75,19 @@ def get_columns():
             "fieldtype": "Data",
             "width": 200
         },
-        {
-            "label": _("SF Item Code"),
-            "fieldname": "sf_item_code",
-            "fieldtype": "Link",
-            "options": "Item",
-            "width": 160
-        },
-        {
-            "label": _("SF Item Name"),
-            "fieldname": "sf_item_name",
-            "fieldtype": "Data",
-            "width": 200
-        },
+        # {
+        #     "label": _("SF Item Code"),
+        #     "fieldname": "sf_item_code",
+        #     "fieldtype": "Link",
+        #     "options": "Item",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("SF Item Name"),
+        #     "fieldname": "sf_item_name",
+        #     "fieldtype": "Data",
+        #     "width": 200
+        # },
         {
             "label": _("Drawing Number"),
             "fieldname": "drawing_number",
@@ -156,26 +157,32 @@ def get_columns():
         {
             "label": _("OD"),
             "fieldname": "od",
-            "fieldtype": "Float",
+            "fieldtype": "Data",
             "width": 70
         },
         {
             "label": _("ID"),
             "fieldname": "id",
-            "fieldtype": "Float",
+            "fieldtype": "Data",
             "width": 70
         },
         {
             "label": _("Length"),
             "fieldname": "length",
-            "fieldtype": "Float",
+            "fieldtype": "Data",
             "width": 80
         },
         {
             "label": _("Width"),
             "fieldname": "width",
-            "fieldtype": "Float",
+            "fieldtype": "Data",
             "width": 80
+        },
+        {
+            "label": _("Thickness"),
+            "fieldname": "thickness",
+            "fieldtype": "Data",
+            "width": 90
         },
         {
             "label": _("Delivery Date"),
@@ -961,10 +968,11 @@ def get_data(filters):
             soi.qty                                             AS order_qty,
             so.po_no                                            AS po_no,
             so.po_date                                          AS po_date,
-            soi.custom_od                                       AS od,
-            soi.custom_id                                       AS id,
-            soi.custom_length                                   AS length,
-            soi.custom_width                                    AS width,
+            item_cic.custom_item_od                             AS od,
+            item_cic.custom_item_id                             AS id,
+            item_cic.custom_length                              AS length,
+            item_cic.custom_width                               AS width,
+            item_cic.custom_thickness                           AS thickness,
             soi.custom_drawing_no                               AS drawing_number,
             so.delivery_date                                    AS delivery_date,
             soi.rate                                            AS rate_per_piece,
@@ -1092,6 +1100,14 @@ def get_data(filters):
 
     for row in data:
         row["moulding_qty"] = abs((row.get("finish_stock_qty") or 0) - (row.get("order_qty") or 0))
+
+        inspected = flt(row.get("quantity_inspected"))
+        rejected = flt(row.get("final_qty_rejected"))
+        rate = flt(row.get("rate_per_piece"))
+
+        row["percent_rejection"] = (rejected / inspected * 100) if inspected else 0
+
+        row["cost_of_rejection"] = rejected * rate
 
     seen = set()
     deduped_data = []
