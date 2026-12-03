@@ -107,6 +107,12 @@ def get_columns():
             "width": 90
         },
         {
+            "label": _("Pending Qty"),
+            "fieldname": "pending_qty",
+            "fieldtype": "Float",
+            "width": 110
+        },
+        {
             "label": _("POS No"),
             "fieldname": "pos_no",
             "fieldtype": "Data",
@@ -966,6 +972,7 @@ def get_data(filters):
             REPLACE(soi.item_code, 'CIC', 'SF')                 AS sf_item_code,
             item_sf.item_name                                   AS sf_item_name,   
             soi.qty                                             AS order_qty,
+            GREATEST(soi.qty - IFNULL(soi.delivered_qty, 0), 0) AS pending_qty,
             so.po_no                                            AS po_no,
             so.po_date                                          AS po_date,
             item_cic.custom_item_od                             AS od,

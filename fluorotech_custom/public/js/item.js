@@ -16,6 +16,25 @@ frappe.ui.form.on('Item', {
         } else {
             frm.set_value('create_new_batch', 0);
         }
+    },
+    setup: function(frm) {
+        frm.set_query('custom_moulding_machine_no', function() {
+            return {
+                filters: {
+                    name: ['in', [
+                        'Press No-1',
+                        'Press No-3',
+                        'Press No-8',
+                        'Press No-9',
+                        'Press No-10',
+                        'Press No-11',
+                        'Press No-12',
+                        'Press No-13',
+                        'Press No-16'
+                    ]]
+                }
+            };
+        });
     }
 });
 

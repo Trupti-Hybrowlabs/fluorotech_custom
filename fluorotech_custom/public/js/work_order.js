@@ -124,6 +124,7 @@ frappe.ui.form.on("Work Order", {
     },
     custom_sub_work_order_type(frm) { 
         update_item_values(frm, false); 
+        set_stock_bush_warehouses(frm);
         set_processes(frm);
         if (frm.doc.custom_sub_work_order_type === 'Forging process') {
             add_default_foreign_process_rows(frm);
@@ -213,7 +214,7 @@ frappe.ui.form.on("Work Order", {
 
     before_submit: function(frm) {
         if (frm.doc.custom_series !== 'SF.####') return;
-        if (['Finish Stock Process', 'Stock Bush Process'].includes(frm.doc.custom_sub_work_order_type)) return;
+        if (frm.doc.custom_sub_work_order_type === 'Stock Bush Process') return;
         let checks = (frm.doc.required_items || [])
             .filter(row => row.item_code && row.source_warehouse)
             .map(row => {
@@ -1045,6 +1046,15 @@ function rework_cancel(se_list, dialog) {
     d.show();
 }
 
+function set_stock_bush_warehouses(frm) {
+    if (frm.doc.docstatus !== 0 || frm.doc.custom_sub_work_order_type !== 'Stock Bush Process') return;
+
+    frm.set_value({
+        source_warehouse: 'Bush Stock Store – FEPL',
+        wip_warehouse: 'Inward Machining Store  – FEPL',
+        fg_warehouse: 'Inward Machining Store  – FEPL'
+    });
+}
 
 // frappe.ui.form.on("Work Order", {
 //     refresh(frm) {
@@ -1068,7 +1078,6 @@ function rework_cancel(se_list, dialog) {
 //     }
 // });
 
-// // dialog ka qty field milne tak wait karke callback chalata hai
 // function wait_for_dialog_qty(callback) {
 //     let tries = 0;
 //     let timer = setInterval(() => {
@@ -1084,7 +1093,7 @@ function rework_cancel(se_list, dialog) {
 //     }, 200);
 // }
 
-// // ================= CIC (jaisa tha waisa) =================
+// // ================= CIC =================
 
 // // ---------- START: sub assembly produced qty ----------
 // async function set_start_dialog_qty(frm) {
@@ -1162,7 +1171,7 @@ function rework_cancel(se_list, dialog) {
 //     });
 // }
 
-// // ---------- SF FINISH: Work Order ki qty ----------
+// // ---------- SF FINISH: Work Order qty ----------
 // function set_sf_finish_dialog_qty(frm) {
 //     if (frm.doc.custom_series !== "SF.####") return;
 

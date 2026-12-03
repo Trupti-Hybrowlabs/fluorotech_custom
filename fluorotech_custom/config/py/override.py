@@ -71,11 +71,12 @@ from erpnext.stock.doctype.stock_entry.stock_entry import StockEntry
 class CustomStockEntry(StockEntry):
     def validate_raw_materials_exists(self):
         if self.purpose == "Manufacture" and self.work_order:
-            item = frappe.db.get_value("Work Order", self.work_order, "production_item")
-            if item and item.startswith("CIC"):
-                return   
+            item, sub_type = frappe.db.get_value(
+                "Work Order", self.work_order, ["production_item", "custom_sub_work_order_type"]
+            )
+            if (item and item.startswith("CIC")) or sub_type == "Stock Bush Process":
+                return
         super().validate_raw_materials_exists()
-
 
 from frappe import _
 from erpnext.manufacturing.doctype.production_plan.production_plan import ProductionPlan, sales_order_query
