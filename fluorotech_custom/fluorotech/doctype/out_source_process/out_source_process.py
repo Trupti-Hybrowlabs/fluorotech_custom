@@ -1,6 +1,10 @@
 # Copyright (c) 2026, Trupti Ninghot and contributors
 # For license information, please see license.txt
 
+
+# Copyright (c) 2026, Trupti Ninghot and contributors
+# For license information, please see license.txt
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -8,7 +12,6 @@ from frappe.utils import flt, now_datetime
 
 from erpnext.manufacturing.doctype.work_order.work_order import get_item_details
 
-SOURCE_WAREHOUSE = "Finish Stock Store – FEPL"
 TARGET_WAREHOUSE = "Under Quality Inspection - FEPL"
 
 
@@ -165,13 +168,11 @@ class OutSourceProcess(Document):
 			pi = self.append(
 				"po_items",
 				{
-					"warehouse": SOURCE_WAREHOUSE,
 					"item_code": data.item_code,
 					"description": data.description or (item_details and item_details.description),
 					"stock_uom": (item_details and item_details.stock_uom) or "",
 					"bom_no": bom_no,
 					"planned_qty": data.pending_qty,
-					"custom_batch_no": _batch_text(data.item_code, data.pending_qty),
 					"pending_qty": data.pending_qty,
 					"planned_start_date": now_datetime(),
 				},
@@ -188,7 +189,6 @@ class OutSourceProcess(Document):
 			ref = refs[po_item.bom_no]
 			po_item.planned_qty = ref["qty"]
 			po_item.pending_qty = ref["qty"]
-			po_item.custom_batch_no = _batch_text(po_item.item_code, po_item.planned_qty)
 			po_item.sales_order = ""
 			self.set_job_details(po_item, [d["sales_order_item"] for d in ref["so_details"]])
 
@@ -230,6 +230,12 @@ class OutSourceProcess(Document):
 	def calculate_total_planned_qty(self):
 		self.total_planned_qty = sum(flt(d.planned_qty) for d in self.po_items)
 
+	def validate(self):
+		for row in self.po_items:
+			row.custom_batch_no = (
+				_batch_text(row.item_code, row.warehouse, flt(row.planned_qty)) if row.warehouse else ""
+			)
+
 	def on_submit(self):
 		self.make_material_transfer()
 		_refresh_pending_qty(self.name)
@@ -238,26 +244,26 @@ class OutSourceProcess(Document):
 		self.cancel_material_transfer()
 
 	def make_material_transfer(self):
-		for warehouse in (SOURCE_WAREHOUSE, TARGET_WAREHOUSE):
-			if not frappe.db.exists("Warehouse", warehouse):
-				frappe.throw(_("Warehouse {0} does not exist").format(frappe.bold(warehouse)))
-
 		rows = [d for d in self.po_items if flt(d.planned_qty) > 0]
 		if not rows:
 			frappe.throw(_("No items with quantity found in PO Items to transfer"))
+
+		for row in rows:
+			if not row.warehouse or not row.custom_target_store:
+				frappe.throw(
+					_("Row #{0}: Please set Warehouse and Target Store for item {1}").format(row.idx, row.item_code)
+				)
 
 		source_rows = []
 		se = frappe.new_doc("Stock Entry")
 		se.stock_entry_type = "Material Transfer"
 		se.purpose = "Material Transfer"
-		se.company = frappe.db.get_value("Warehouse", SOURCE_WAREHOUSE, "company")
-		se.from_warehouse = SOURCE_WAREHOUSE
-		se.to_warehouse = TARGET_WAREHOUSE
+		se.company = frappe.db.get_value("Warehouse", rows[0].warehouse, "company")
 		se.custom_out_source_process = self.name
 		se.remarks = _("Auto-created from Out Source Process {0}").format(self.name)
 
 		for row in rows:
-			allocation = _get_fifo_batches(row.item_code, SOURCE_WAREHOUSE, flt(row.planned_qty)) or [
+			allocation = _get_fifo_batches(row.item_code, row.warehouse, flt(row.planned_qty)) or [
 				(None, flt(row.planned_qty))
 			]
 			frappe.db.set_value(
@@ -277,8 +283,8 @@ class OutSourceProcess(Document):
 						"uom": row.stock_uom,
 						"stock_uom": row.stock_uom,
 						"conversion_factor": 1,
-						"s_warehouse": SOURCE_WAREHOUSE,
-						"t_warehouse": row.get("custom_target_store") or TARGET_WAREHOUSE,
+						"s_warehouse": row.warehouse,
+						"t_warehouse": row.custom_target_store,
 						"sales_order": row.sales_order or None,
 						"batch_no": batch_no,
 						"use_serial_batch_fields": 1 if batch_no else 0,
@@ -439,15 +445,9 @@ def _get_fifo_batches(item_code, warehouse, qty, strict=True):
 		)
 	return allocation
 
-def _batch_text(item_code, qty):
-	allocation = _get_fifo_batches(item_code, SOURCE_WAREHOUSE, qty, strict=False)
+def _batch_text(item_code, warehouse, qty):
+	allocation = _get_fifo_batches(item_code, warehouse, qty, strict=False)
 	return ", ".join("{0} ({1})".format(batch_no, flt(batch_qty)) for batch_no, batch_qty in allocation)
-
-def _get_store_qty(item_code):
-	return flt(
-		frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": SOURCE_WAREHOUSE}, "actual_qty")
-	)
-
 
 def _refresh_pending_qty(out_source_process):
 	used = _get_used_qty_by_so_item()
