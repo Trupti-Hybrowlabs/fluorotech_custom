@@ -1,10 +1,6 @@
 # Copyright (c) 2026, Trupti Ninghot and contributors
 # For license information, please see license.txt
 
-
-# Copyright (c) 2026, Trupti Ninghot and contributors
-# For license information, please see license.txt
-
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -232,9 +228,7 @@ class OutSourceProcess(Document):
 
 	def validate(self):
 		for row in self.po_items:
-			row.custom_batch_no = (
-				_batch_text(row.item_code, row.warehouse, flt(row.planned_qty)) if row.warehouse else ""
-			)
+			row.custom_batch_no = _batch_text(row) if row.warehouse else ""
 
 	def on_submit(self):
 		self.make_material_transfer()
@@ -263,25 +257,23 @@ class OutSourceProcess(Document):
 		se.remarks = _("Auto-created from Out Source Process {0}").format(self.name)
 
 		for row in rows:
-			allocation = _get_fifo_batches(row.item_code, row.warehouse, flt(row.planned_qty)) or [
-				(None, flt(row.planned_qty))
-			]
+			allocation = _get_row_allocation(row)
 			frappe.db.set_value(
 				"Production Plan Item",
 				row.name,
 				"custom_batch_no",
-				", ".join("{0} ({1})".format(b, q) for b, q in allocation if b),
+				_format_batches(row, allocation),
 				update_modified=False,
 			)
-			for batch_no, batch_qty in allocation:
+			for item_code, uom, batch_no, qty in allocation:
 				source_rows.append(row)
 				se.append(
 					"items",
 					{
-						"item_code": row.item_code,
-						"qty": batch_qty,
-						"uom": row.stock_uom,
-						"stock_uom": row.stock_uom,
+						"item_code": item_code,
+						"qty": qty,
+						"uom": uom,
+						"stock_uom": uom,
 						"conversion_factor": 1,
 						"s_warehouse": row.warehouse,
 						"t_warehouse": row.custom_target_store,
@@ -414,11 +406,16 @@ def _get_fifo_batches(item_code, warehouse, qty, strict=True):
 	if not frappe.db.get_value("Item", item_code, "has_batch_no"):
 		return []
 
-	from erpnext.stock.doctype.batch.batch import get_auto_batch_nos
+	try:
+		from erpnext.stock.serial_batch_bundle import get_auto_batch_nos
 
-	available = [
-		b for b in get_auto_batch_nos(frappe._dict(item_code=item_code, warehouse=warehouse)) if flt(b.qty) > 0
-	]
+		batches = get_auto_batch_nos(frappe._dict(item_code=item_code, warehouse=warehouse))
+	except ImportError:
+		from erpnext.stock.doctype.batch.batch import get_batch_qty
+
+		batches = get_batch_qty(item_code=item_code, warehouse=warehouse)
+
+	available = [frappe._dict(batch_no=b.get("batch_no"), qty=b.get("qty")) for b in batches if flt(b.get("qty")) > 0]
 	order = {
 		d.name: (d.manufacturing_date or d.creation.date(), d.creation)
 		for d in frappe.get_all(
@@ -445,9 +442,32 @@ def _get_fifo_batches(item_code, warehouse, qty, strict=True):
 		)
 	return allocation
 
-def _batch_text(item_code, warehouse, qty):
-	allocation = _get_fifo_batches(item_code, warehouse, qty, strict=False)
-	return ", ".join("{0} ({1})".format(batch_no, flt(batch_qty)) for batch_no, batch_qty in allocation)
+def _get_transfer_lines(row):
+	if not row.get("bom_no"):
+		return [(row.item_code, flt(row.planned_qty), row.stock_uom)]
+
+	bom = frappe.get_cached_doc("BOM", row.bom_no)
+	ratio = flt(row.planned_qty) / (flt(bom.quantity) or 1)
+	return [(d.item_code, flt(d.stock_qty) * ratio, d.stock_uom) for d in bom.items]
+
+
+def _get_row_allocation(row, strict=True):
+	allocation = []
+	for item_code, qty, uom in _get_transfer_lines(row):
+		batches = _get_fifo_batches(item_code, row.warehouse, qty, strict) or [(None, qty)]
+		for batch_no, batch_qty in batches:
+			allocation.append((item_code, uom, batch_no, batch_qty))
+	return allocation
+
+
+def _format_batches(row, allocation):
+	batch_nos = dict.fromkeys(batch_no for item_code, uom, batch_no, qty in allocation if batch_no)
+	return ", ".join(batch_nos)
+
+
+def _batch_text(row):
+	return _format_batches(row, _get_row_allocation(row, strict=False))
+
 
 def _refresh_pending_qty(out_source_process):
 	used = _get_used_qty_by_so_item()
