@@ -225,8 +225,8 @@ def get_columns():
         {
             "label": _("Work Order"),
             "fieldname": "work_order_id",
-            "fieldtype": "Link",
-            "options": "Work Order",
+            "fieldtype": "Dynamic Link",
+            "options": "work_order_doctype",
             "width": 160
         },
         
@@ -919,6 +919,51 @@ def get_ppr_join():
             AND ppr.qty         = soi.qty
     """
 
+def get_finish_stock_map(soi_names):
+    soi_names = list({n for n in soi_names if n})
+    if not soi_names:
+        return {}
+
+    result = {}
+    for doctype in ("Finish Stock", "Out Source Process"):
+        rows = frappe.db.sql(
+            f"""
+            SELECT fsp.sales_order_item AS soi_name, fs.name AS doc_name, fsp.custom_target_store AS store
+            FROM `tabProduction Plan Item` fsp
+            INNER JOIN `tab{doctype}` fs ON fs.name = fsp.parent
+            WHERE fsp.parenttype = %(doctype)s
+              AND fs.docstatus = 1
+              AND fsp.sales_order_item IN %(names)s
+            UNION
+            SELECT fsr.sales_order_item, fs.name, fsp.custom_target_store
+            FROM `tabProduction Plan Item Reference` fsr
+            INNER JOIN `tab{doctype}` fs ON fs.name = fsr.parent
+            LEFT JOIN `tabProduction Plan Item` fsp
+                ON fsp.parent = fsr.parent
+                AND fsp.parenttype = %(doctype)s
+                AND fsp.sales_order_item = fsr.item_reference
+            WHERE fsr.parenttype = %(doctype)s
+              AND fs.docstatus = 1
+              AND fsr.sales_order_item IN %(names)s
+            """,
+            {"names": soi_names, "doctype": doctype},
+            as_dict=1,
+        )
+
+        grouped = {}
+        for r in rows:
+            entry = grouped.setdefault(r.soi_name, {"names": set(), "stores": set()})
+            entry["names"].add(r.doc_name)
+            if r.store:
+                entry["stores"].add(r.store)
+
+        for soi_name, entry in grouped.items():
+            item = result.setdefault(soi_name, {"ids": {}, "stores": ""})
+            item["ids"][doctype] = ", ".join(sorted(entry["names"]))
+            if doctype == "Out Source Process":
+                item["stores"] = ", ".join(sorted(entry["stores"]))
+    return result
+
 def get_data(filters):
     conditions = ""
     values = {}
@@ -1104,6 +1149,20 @@ def get_data(filters):
     """.format(q1=query1)
 
     data = frappe.db.sql(full_sql, values, as_dict=1)
+
+    finish_stock_map = get_finish_stock_map([r.get("soi_name") for r in data])
+    for row in data:
+        docs = finish_stock_map.get(row.get("soi_name"))
+        if docs and not row.get("work_order_id"):
+            row["work_order_id"] = ", ".join(docs["ids"].values())
+            row["work_order_doctype"] = next(iter(docs["ids"]))
+            row["production_plan_no"] = None
+            if "Finish Stock" in docs["ids"]:
+                row["work_order_status"] = "Under Quality Inspection"
+            elif docs["stores"]:
+                row["work_order_status"] = docs["stores"]
+        else:
+            row["work_order_doctype"] = "Work Order"
 
     for row in data:
         row["moulding_qty"] = abs((row.get("finish_stock_qty") or 0) - (row.get("order_qty") or 0))
