@@ -98,26 +98,38 @@ def weight(od, id, length, density):
 def set_job_number_from_pp(doc, method=None):
     if not doc.get("production_plan_item"):
         return
-
     if doc.get("custom_job_number"):
         return
 
     row = frappe.db.get_value(
         "Production Plan Item",
         doc.production_plan_item,
-        ["sales_order", "sales_order_item", "custom_job_number"],
+        ["parent", "sales_order", "sales_order_item", "custom_job_number"],
         as_dict=True,
     )
-    if not row or not row.sales_order:
+    if not row:
         return
 
+    refs = frappe.get_all(
+        "Production Plan Item Reference",
+        filters={"parent": row.parent, "item_reference": row.sales_order_item},
+        fields=["sales_order", "sales_order_item"],
+        order_by="idx asc",
+    )
+    if refs:
+        for r in refs:
+            jn = frappe.db.get_value("Sales Order Item", r.sales_order_item, "custom_job_number")
+            doc.append("custom_job_number", {
+                "sales_orders": r.sales_order,
+                "job_number": jn or "",
+            })
+        return
+
+    if not row.sales_order:
+        return
     job_number = row.custom_job_number
-
     if not job_number and row.sales_order_item:
-        job_number = frappe.db.get_value(
-            "Sales Order Item", row.sales_order_item, "custom_job_number"
-        )
-
+        job_number = frappe.db.get_value("Sales Order Item", row.sales_order_item, "custom_job_number")
     doc.append("custom_job_number", {
         "sales_orders": row.sales_order,
         "job_number": job_number or "",

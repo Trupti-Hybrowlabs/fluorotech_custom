@@ -85,3 +85,32 @@ class CustomProductionPlan(ProductionPlan):
     @frappe.whitelist()
     def validate_sales_orders(self, sales_order=None):
         pass
+
+    def validate(self):
+        super().validate()
+        self.set_job_details_on_po_items()
+
+    def set_job_details_on_po_items(self):
+        refs = self.get("prod_plan_references") or []
+
+        for row in self.get("po_items") or []:
+            so_items = []
+            if self.get("combine_items") and refs:
+                so_items = [r.sales_order_item for r in refs
+                            if r.item_reference == row.sales_order_item and r.sales_order_item]
+            if not so_items and row.get("sales_order_item"):
+                so_items = [row.sales_order_item]
+            if not so_items:
+                continue
+
+            data = {d.name: d for d in frappe.get_all(
+                "Sales Order Item",
+                filters={"name": ["in", so_items]},
+                fields=["name", "custom_job_number", "custom_pos_no"],
+            )}
+
+            jobs = [data[n].custom_job_number for n in so_items if n in data and data[n].custom_job_number]
+            pos = [data[n].custom_pos_no for n in so_items if n in data and data[n].custom_pos_no]
+
+            row.custom_job_number = ", ".join(jobs)  
+            row.custom_pos_no = ", ".join(pos)        
