@@ -113,6 +113,18 @@ def get_columns():
             "width": 110
         },
         {
+            "label": _("Work Order Qty"),
+            "fieldname": "work_order_qty",
+            "fieldtype": "Float",
+            "width": 120
+        },
+        {
+            "label": _("Sub Work Order Type"),
+            "fieldname": "sub_work_order_type",
+            "fieldtype": "Data",
+            "width": 160
+        },
+        {
             "label": _("POS No"),
             "fieldname": "pos_no",
             "fieldtype": "Data",
@@ -928,14 +940,16 @@ def get_finish_stock_map(soi_names):
     for doctype in ("Finish Stock", "Out Source Process"):
         rows = frappe.db.sql(
             f"""
-            SELECT fsp.sales_order_item AS soi_name, fs.name AS doc_name, fsp.custom_target_store AS store
+            SELECT fsp.sales_order_item AS soi_name, fs.name AS doc_name,
+                   fsp.custom_target_store AS store, fsp.planned_qty AS planned_qty
             FROM `tabProduction Plan Item` fsp
             INNER JOIN `tab{doctype}` fs ON fs.name = fsp.parent
             WHERE fsp.parenttype = %(doctype)s
               AND fs.docstatus = 1
               AND fsp.sales_order_item IN %(names)s
             UNION
-            SELECT fsr.sales_order_item, fs.name, fsp.custom_target_store
+            SELECT fsr.sales_order_item, fs.name,
+                   fsp.custom_target_store, fsp.planned_qty
             FROM `tabProduction Plan Item Reference` fsr
             INNER JOIN `tab{doctype}` fs ON fs.name = fsr.parent
             LEFT JOIN `tabProduction Plan Item` fsp
@@ -952,14 +966,16 @@ def get_finish_stock_map(soi_names):
 
         grouped = {}
         for r in rows:
-            entry = grouped.setdefault(r.soi_name, {"names": set(), "stores": set()})
+            entry = grouped.setdefault(r.soi_name, {"names": set(), "stores": set(), "qty": {}})
             entry["names"].add(r.doc_name)
+            entry["qty"][r.doc_name] = max(entry["qty"].get(r.doc_name, 0), flt(r.planned_qty))
             if r.store:
                 entry["stores"].add(r.store)
 
         for soi_name, entry in grouped.items():
-            item = result.setdefault(soi_name, {"ids": {}, "stores": ""})
+            item = result.setdefault(soi_name, {"ids": {}, "stores": "", "qty": 0})
             item["ids"][doctype] = ", ".join(sorted(entry["names"]))
+            item["qty"] += sum(entry["qty"].values())
             if doctype == "Out Source Process":
                 item["stores"] = ", ".join(sorted(entry["stores"]))
     return result
@@ -1081,7 +1097,9 @@ def get_data(filters):
                 WHEN ppi.parent IS NOT NULL THEN 'Work Order Not Created'
                 ELSE 'Production Plan Not Created'
             END AS work_order_status,
-            wo.name                                             AS work_order_id
+            wo.name                                             AS work_order_id,
+            wo.qty                          AS work_order_qty,
+            wo2.custom_sub_work_order_type  AS sub_work_order_type
         FROM
             `tabSales Order Item` soi
         INNER JOIN `tabSales Order` so ON so.name = soi.parent
@@ -1119,7 +1137,8 @@ def get_data(filters):
                 MAX(custom_mounlding_press_mc)          AS custom_mounlding_press_mc,
                 MAX(custom_oven_no)                     AS custom_oven_no,
                 MAX(custom_challan_no)                  AS custom_challan_no,
-                MAX(custom_fg_material_receipt_date)    AS custom_fg_material_receipt_date
+                MAX(custom_fg_material_receipt_date)    AS custom_fg_material_receipt_date,
+                MAX(custom_sub_work_order_type) AS custom_sub_work_order_type
             FROM `tabWork Order`
             WHERE docstatus != 2
             GROUP BY production_plan, production_plan_sub_assembly_item
@@ -1157,6 +1176,9 @@ def get_data(filters):
             row["work_order_id"] = ", ".join(docs["ids"].values())
             row["work_order_doctype"] = next(iter(docs["ids"]))
             row["production_plan_no"] = None
+            type_map = {"Finish Stock": "Finish Stock", "Out Source Process": "Out Source"}
+            row["sub_work_order_type"] = ", ".join(type_map[d] for d in docs["ids"])
+            row["work_order_qty"] = docs["qty"]
             if "Finish Stock" in docs["ids"]:
                 row["work_order_status"] = "Under Quality Inspection"
             elif docs["stores"]:
