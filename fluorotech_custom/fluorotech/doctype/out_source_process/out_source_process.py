@@ -232,10 +232,12 @@ class OutSourceProcess(Document):
 
 	def on_submit(self):
 		self.make_material_transfer()
+		self.make_work_orders()
 		_refresh_pending_qty(self.name)
 
 	def on_cancel(self):
 		self.cancel_material_transfer()
+		self.cancel_work_orders()
 
 	def make_material_transfer(self):
 		rows = [d for d in self.po_items if flt(d.planned_qty) > 0]
@@ -341,6 +343,67 @@ class OutSourceProcess(Document):
 				),
 				alert=True,
 			)
+	def make_work_orders(self):
+		from erpnext.manufacturing.doctype.work_order.work_order import get_default_warehouse
+
+		defaults = get_default_warehouse()
+		wo_names = []
+
+		for row in self.po_items:
+			if flt(row.planned_qty) <= 0 or not row.get("bom_no"):
+				continue
+
+			wo = frappe.new_doc("Work Order")
+			wo.production_item = row.item_code
+			wo.bom_no = row.bom_no
+			wo.qty = flt(row.planned_qty)
+			wo.stock_uom = row.stock_uom
+			wo.description = row.description
+			wo.company = frappe.db.get_value("Warehouse", row.warehouse, "company")
+			wo.source_warehouse = row.custom_target_store
+			wo.fg_warehouse = "Machining Store – FEPL"
+			if defaults.get("wip_warehouse"):
+				wo.wip_warehouse = defaults.get("wip_warehouse")
+			if row.sales_order:
+				wo.sales_order = row.sales_order
+				wo.sales_order_item = row.sales_order_item
+			if wo.meta.get_field("custom_out_source_process"):
+				wo.custom_out_source_process = self.name
+
+			wo.set_work_order_operations()
+			wo.set_required_items()
+			for item in wo.required_items:
+				item.source_warehouse = row.custom_target_store
+				item.custom_batch_display = row.custom_batch_no
+			if row.sales_order or row.custom_job_number:
+				wo.append(
+					"custom_job_number",
+					{"sales_orders": row.sales_order, "job_number": row.custom_job_number},
+				)
+			wo.insert()
+			wo_names.append(wo.name)
+
+		if wo_names:
+			frappe.msgprint(
+				_("Work Order {0} created").format(
+					", ".join(frappe.utils.get_link_to_form("Work Order", n) for n in wo_names)
+				),
+				alert=True,
+			)
+
+	def cancel_work_orders(self):
+		if not frappe.get_meta("Work Order").has_field("custom_out_source_process"):
+			return
+
+		for wo in frappe.get_all(
+			"Work Order",
+			filters={"custom_out_source_process": self.name, "docstatus": ("<", 2)},
+			fields=["name", "docstatus"],
+		):
+			if wo.docstatus == 1:
+				frappe.get_doc("Work Order", wo.name).cancel()
+			else:
+				frappe.delete_doc("Work Order", wo.name)
 
 	def cancel_material_transfer(self):
 		if frappe.get_meta("Quality Inspection").has_field("custom_out_source_process"):

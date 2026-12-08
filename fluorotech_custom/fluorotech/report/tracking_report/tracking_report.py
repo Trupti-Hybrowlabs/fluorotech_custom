@@ -119,7 +119,7 @@ def get_columns():
             "width": 120
         },
         {
-            "label": _("Sub Work Order Type"),
+            "label": _("Work Order Type"),
             "fieldname": "sub_work_order_type",
             "fieldtype": "Data",
             "width": 160

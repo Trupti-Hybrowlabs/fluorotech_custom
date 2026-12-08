@@ -163,9 +163,13 @@
   {
    "link_doctype": "Quality Inspection",
    "link_fieldname": "custom_out_source_process"
+  },
+  {
+   "link_doctype": "Work Order",
+   "link_fieldname": "custom_out_source_process"
   }
  ],
- "modified": "2026-12-03 15:46:51.686353",
+ "modified": "2026-12-08 10:32:26.231684",
  "modified_by": "Administrator",
  "module": "Fluorotech",
  "name": "Out Source Process",
