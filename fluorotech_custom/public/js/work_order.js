@@ -6,7 +6,7 @@ frappe.ui.form.on("Work Order", {
         if (!frm.is_new() && !frm.doc.custom_density) {
             update_item_values(frm, true);
         }
-        if (frm.doc.docstatus === 0 && (frm.is_new() || frm.doc.__unsaved)) {
+        if (frm.doc.docstatus === 0) {
             setTimeout(() => {
                 fetch_fifo_batches_for_all_items(frm);
             }, 300);
@@ -32,6 +32,9 @@ frappe.ui.form.on("Work Order", {
     
     custom_range_of_size(frm) {
         set_range_options(frm);
+    },
+    source_warehouse(frm) {
+        setTimeout(() => fetch_fifo_batches_for_all_items(frm), 1000);
     },
     
     custom_mounlding_press_mc(frm) { 
@@ -239,6 +242,7 @@ frappe.ui.form.on("Work Order", {
                     if (available + 0.0005 < required_qty) {
                         return {
                             item_code: row.item_code,
+                            warehouse: row.source_warehouse,
                             required: required_qty,
                             available: flt(available, 3),
                             shortage: flt(required_qty - available, 3)
@@ -256,12 +260,30 @@ frappe.ui.form.on("Work Order", {
                 frappe.msgprint({
                     title: __('Work Order cannot be submitted'),
                     indicator: 'red',
-                    message: __('Batch quantity is less than the required quantity:') + '<br><br>' +
-                        errors.map(e =>
-                            `<b>${e.item_code}</b>: Required <b>${e.required}</b>, ` +
-                            `only <b>${e.available}</b> available in batches ` +
-                            `(Shortage: <b>${e.shortage}</b>)`
-                        ).join('<br>')
+                    wide: true,
+                    message: `
+                        <p>${__('Source Warehouse does not have enough batch quantity for the following items:')}</p>
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>${__('Item')}</th>
+                                    <th>${__('Source Warehouse')}</th>
+                                    <th class="text-right">${__('Required Qty')}</th>
+                                    <th class="text-right">${__('Available Qty')}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${errors.map(e => `
+                                    <tr>
+                                        <td><b>${e.item_code}</b></td>
+                                        <td>${e.warehouse}</td>
+                                        <td class="text-right">${e.required}</td>
+                                        <td class="text-right">${e.available}</td>
+                                    </tr>`).join('')}
+                            </tbody>
+                        </table>
+                        <p>${__('Please transfer the stock to the Source Warehouse and then submit.')}</p>
+                    `
                 });
             }
         });
@@ -299,6 +321,8 @@ frappe.ui.form.on('Work Order Item', {
 
     source_warehouse(frm, cdt, cdn) {
         let row = locals[cdt][cdn];
+        frappe.model.set_value(cdt, cdn, 'custom_batch_display', '');
+        frappe.model.set_value(cdt, cdn, 'custom_batch_no', '');
         if (!row.item_code || !row.source_warehouse) return;
 
         frappe.model.set_value(cdt, cdn, 'custom_batch_no', '');
@@ -486,10 +510,34 @@ function fetch_fifo_batches_for_single_row(frm, row, cdt = null, cdn = null) {
             posting_date: frappe.datetime.get_today(),
             posting_time: frappe.datetime.now_time()
         },
-        callback: function(r) {
+        callback: async function(r) {
+            const RM_WAREHOUSE = 'Raw Material Store – FEPL';
+            const total = list => (list || []).reduce((sum, b) => sum + Math.max(flt(b.qty), 0), 0);
+            let source_qty = total(r.message);
+
+            if (source_qty + 0.0005 < flt(required_qty) && row.source_warehouse !== RM_WAREHOUSE) {
+                let rm = await frappe.call({
+                    method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
+                    args: {
+                        item_code: row.item_code,
+                        warehouse: RM_WAREHOUSE,
+                        posting_date: frappe.datetime.get_today(),
+                        posting_time: frappe.datetime.now_time()
+                    }
+                });
+                let rm_qty = total(rm.message);
+
+                if (rm_qty > 0 && (source_qty <= 0 || rm_qty + 0.0005 >= flt(required_qty))) {
+                    r.message = rm.message;
+                }
+            }
             if (!r.message || r.message.length === 0) {
                 row._batch_shortage = required_qty;
                 row._batch_available = 0;
+                if (row.custom_batch_no || row.custom_batch_display) {
+                    frappe.model.set_value(cdt, cdn, "custom_batch_no", "");
+                    frappe.model.set_value(cdt, cdn, "custom_batch_display", "");
+                }
                 return;
             }
 
@@ -514,7 +562,13 @@ function fetch_fifo_batches_for_single_row(frm, row, cdt = null, cdn = null) {
             row._batch_shortage = remaining_qty > 0 ? parseFloat(remaining_qty.toFixed(3)) : 0;
             row._batch_available = parseFloat((required_qty - remaining_qty).toFixed(3));
 
-            if (batch_data.length === 0) return;
+            if (batch_data.length === 0) {
+                if (row.custom_batch_no || row.custom_batch_display) {
+                    frappe.model.set_value(cdt, cdn, "custom_batch_no", "");
+                    frappe.model.set_value(cdt, cdn, "custom_batch_display", "");
+                }
+                return;
+            }
 
             let batch_string = batch_data.map(b => `${b.batch}:${b.qty}`).join(',');
             let display_string = batch_data.map(b => b.batch).join(', ');
