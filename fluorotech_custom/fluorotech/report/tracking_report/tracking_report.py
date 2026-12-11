@@ -941,7 +941,8 @@ def get_finish_stock_map(soi_names):
         rows = frappe.db.sql(
             f"""
             SELECT fsp.sales_order_item AS soi_name, fs.name AS doc_name,
-                   fsp.custom_target_store AS store, fsp.planned_qty AS planned_qty
+                   fsp.custom_target_store AS store, fsp.planned_qty AS planned_qty,
+                   fsp.produced_qty AS produced_qty
             FROM `tabProduction Plan Item` fsp
             INNER JOIN `tab{doctype}` fs ON fs.name = fsp.parent
             WHERE fsp.parenttype = %(doctype)s
@@ -949,7 +950,7 @@ def get_finish_stock_map(soi_names):
               AND fsp.sales_order_item IN %(names)s
             UNION
             SELECT fsr.sales_order_item, fs.name,
-                   fsp.custom_target_store, fsp.planned_qty
+                   fsp.custom_target_store, fsp.planned_qty, fsp.produced_qty
             FROM `tabProduction Plan Item Reference` fsr
             INNER JOIN `tab{doctype}` fs ON fs.name = fsr.parent
             LEFT JOIN `tabProduction Plan Item` fsp
@@ -968,7 +969,8 @@ def get_finish_stock_map(soi_names):
         for r in rows:
             entry = grouped.setdefault(r.soi_name, {"names": set(), "stores": set(), "qty": {}})
             entry["names"].add(r.doc_name)
-            entry["qty"][r.doc_name] = max(entry["qty"].get(r.doc_name, 0), flt(r.planned_qty))
+            qty = r.produced_qty if doctype == "Out Source Process" else r.planned_qty
+            entry["qty"][r.doc_name] = max(entry["qty"].get(r.doc_name, 0), flt(qty))
             if r.store:
                 entry["stores"].add(r.store)
 

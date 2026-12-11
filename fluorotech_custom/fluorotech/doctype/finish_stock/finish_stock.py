@@ -445,7 +445,7 @@ def _update_produced_qty(doc):
 			row = fs.po_items[idx - 1]
 
 	frappe.db.set_value(
-		"Production Plan Item", row.name, "produced_qty", flt(doc.get("custom_accepted_qty")), update_modified=False
+		"Production Plan Item", row.name, "custom_transfer_qty", flt(doc.get("custom_accepted_qty")), update_modified=False
 	)
 
 
