@@ -318,7 +318,6 @@ frappe.ui.form.on('Work Order Item', {
         update_item_values(frm, false);
         
     },
-
     source_warehouse(frm, cdt, cdn) {
         let row = locals[cdt][cdn];
         frappe.model.set_value(cdt, cdn, 'custom_batch_display', '');
@@ -330,6 +329,9 @@ frappe.ui.form.on('Work Order Item', {
         setTimeout(() => {
             fetch_fifo_batches_for_single_row(frm, row, cdt, cdn);
         }, 300);
+    },
+    custom_material_request(frm, cdt, cdn) {
+        window.open('/material-request', '_blank');
     }
 });
 function set_range_options(frm) {
