@@ -57,7 +57,8 @@ doctype_js = {
     "Production Plan": "public/js/production_plan.js",
     "Stock Entry": "public/js/stock_entry.js",
     "Quality Inspection": "public/js/quality_inspection.js",
-    "Job Card": "public/js/job_card.js"
+    "Job Card": "public/js/job_card.js",
+    "Purchase Receipt": "public/js/purchase_receipt.js"
 }
 
 
@@ -73,7 +74,11 @@ doc_events = {
     },
     "Quality Inspection": {
         "on_submit": "fluorotech_custom.fluorotech.doctype.finish_stock.finish_stock.on_quality_inspection_submit"
-    }
+    },
+}
+
+override_whitelisted_methods = {
+	"erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_receipt": "fluorotech_custom.config.py.purchase_receipt.make_purchase_receipt"
 }
 
 # Svg Icons

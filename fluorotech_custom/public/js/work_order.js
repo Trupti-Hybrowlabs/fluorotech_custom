@@ -19,6 +19,13 @@ frappe.ui.form.on("Work Order", {
             });
             frm.refresh_field('required_items');
         }
+        if (frm.doc.docstatus === 1 && ['Submitted', 'Not Started'].includes(frm.doc.status)) {
+            if (frm.doc.custom_material_transferred) {
+                frm.page.set_indicator(__('Material Transfer Completed'), 'purple');
+            } else {
+                frm.page.set_indicator(__('Transfer Pending'), 'orange');
+            }
+        }
         // frm.set_query('source_warehouse', () => ({ filters: { custom_batch_making: 1 } }));
         // frm.set_query('source_warehouse', 'required_items', () => ({ filters: { custom_batch_making: 1 } }));
         // frm.set_query('fg_warehouse', () => ({ filters: { custom_molding: 1 } }));
@@ -27,7 +34,7 @@ frappe.ui.form.on("Work Order", {
         set_warehouse_filters(frm);
         render_operation_ui(frm);  
         add_open_qi_button(frm); 
-        color_material_request_button();
+        // color_material_request_button();
     },
     onload: function(frm) { frm.is_new() && set_processes(frm); frm.is_new() && set_cic_processes(frm); },
     
@@ -1245,25 +1252,25 @@ function set_stock_bush_warehouses(frm) {
 // }
 
 
-function color_material_request_button() {
-    if (document.getElementById('mr-btn-style')) return;
-    const cell = '.grid-body .grid-static-col[data-fieldname="custom_material_request"]';
+// function color_material_request_button() {
+//     if (document.getElementById('mr-btn-style')) return;
+//     const cell = '.grid-body .grid-static-col[data-fieldname="custom_material_request"]';
 
-    $('head').append(`<style id="mr-btn-style">
-        ${cell} .static-area::after, ${cell} button {
-            content: "MR";
-            background: #1f4e5f !important;
-            color: #fff !important;
-            border-radius: 6px;
-            padding: 3px 12px;
-            font-size: 12px;
-            cursor: pointer;
-        }
-    </style>`);
+//     $('head').append(`<style id="mr-btn-style">
+//         ${cell} .static-area::after, ${cell} button {
+//             content: "MR";
+//             background: #1f4e5f !important;
+//             color: #fff !important;
+//             border-radius: 6px;
+//             padding: 3px 12px;
+//             font-size: 12px;
+//             cursor: pointer;
+//         }
+//     </style>`);
 
-    document.addEventListener('click', e => {
-        if (!e.target.closest(cell)) return;
-        e.stopPropagation();
-        window.open('/material-request', '_blank');
-    }, true);
-}
+//     document.addEventListener('click', e => {
+//         if (!e.target.closest(cell)) return;
+//         e.stopPropagation();
+//         window.open('/material-request', '_blank');
+//     }, true);
+// }

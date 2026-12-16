@@ -106,7 +106,7 @@ function set_reference_fields(frm) {
                 let row = doc.items.find(i => i.name === frm.doc.child_row_reference);
                 if (row) {
                     set_if_changed("custom_purchase_order", row.purchase_order);
-                    set_if_changed("custom_quantity", row.custom_inwarded_qty);
+                    set_if_changed("custom_quantity", row.qty);
                 }
             }
 
