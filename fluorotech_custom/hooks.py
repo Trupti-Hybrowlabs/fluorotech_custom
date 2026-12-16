@@ -75,12 +75,16 @@ doc_events = {
     "Quality Inspection": {
         "on_submit": "fluorotech_custom.fluorotech.doctype.finish_stock.finish_stock.on_quality_inspection_submit"
     },
+    "Stock Entry": {
+        "on_submit": "fluorotech_custom.config.py.stock_entry.update_work_order_transfer_status",
+        "on_cancel": "fluorotech_custom.config.py.stock_entry.update_work_order_transfer_status",
+    }
 }
 
 override_whitelisted_methods = {
-	"erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_receipt": "fluorotech_custom.config.py.purchase_receipt.make_purchase_receipt"
+    "erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_receipt": "fluorotech_custom.config.py.purchase_receipt.make_purchase_receipt",
+    "erpnext.manufacturing.doctype.work_order.work_order.make_stock_entry": "fluorotech_custom.config.py.stock_entry.make_stock_entry_with_transfer_check",
 }
-
 # Svg Icons
 # ------------------
 # include app icons in desk

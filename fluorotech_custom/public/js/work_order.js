@@ -227,7 +227,7 @@ frappe.ui.form.on("Work Order", {
         if (frm.doc.custom_series !== 'SF.####') return;
         if (frm.doc.custom_sub_work_order_type === 'Stock Bush Process') return;
         let checks = (frm.doc.required_items || [])
-            .filter(row => row.item_code && row.source_warehouse)
+            .filter(row => row.item_code)
             .map(row => {
                 let required_qty = flt(frm.doc.custom_total_mold_weight || row.required_qty);
                 if (required_qty <= 0) return Promise.resolve(null);
@@ -237,7 +237,7 @@ frappe.ui.form.on("Work Order", {
                         method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
                         args: {
                             item_code: row.item_code,
-                            warehouse: row.source_warehouse,
+                            warehouse: 'Raw Material Store – FEPL',
                             posting_date: frappe.datetime.get_today(),
                             posting_time: frappe.datetime.now_time()
                         }
@@ -250,7 +250,7 @@ frappe.ui.form.on("Work Order", {
                     if (available + 0.0005 < required_qty) {
                         return {
                             item_code: row.item_code,
-                            warehouse: row.source_warehouse,
+                            warehouse: 'Raw Material Store – FEPL',
                             required: required_qty,
                             available: flt(available, 3),
                             shortage: flt(required_qty - available, 3)
@@ -270,12 +270,12 @@ frappe.ui.form.on("Work Order", {
                     indicator: 'red',
                     wide: true,
                     message: `
-                        <p>${__('Source Warehouse does not have enough batch quantity for the following items:')}</p>
+                        <p>${__('Raw Material Store does not have enough batch quantity for the following items:')}</p>
                         <table class="table table-bordered">
                             <thead>
                                 <tr>
                                     <th>${__('Item')}</th>
-                                    <th>${__('Source Warehouse')}</th>
+                                    <th>${__('Warehouse')}</th>
                                     <th class="text-right">${__('Required Qty')}</th>
                                     <th class="text-right">${__('Available Qty')}</th>
                                 </tr>
@@ -290,7 +290,7 @@ frappe.ui.form.on("Work Order", {
                                     </tr>`).join('')}
                             </tbody>
                         </table>
-                        <p>${__('Please transfer the stock to the Source Warehouse and then submit.')}</p>
+                        <p>${__('Please add the stock in Raw Material Store – FEPL and then submit.')}</p>
                     `
                 });
             }
@@ -516,31 +516,31 @@ function fetch_fifo_batches_for_single_row(frm, row, cdt = null, cdn = null) {
         method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
         args: {
             item_code: row.item_code,
-            warehouse: row.source_warehouse,
+            warehouse: 'Raw Material Store – FEPL',
             posting_date: frappe.datetime.get_today(),
             posting_time: frappe.datetime.now_time()
         },
         callback: async function(r) {
-            const RM_WAREHOUSE = 'Raw Material Store – FEPL';
-            const total = list => (list || []).reduce((sum, b) => sum + Math.max(flt(b.qty), 0), 0);
-            let source_qty = total(r.message);
+            // const RM_WAREHOUSE = 'Raw Material Store – FEPL';
+            // const total = list => (list || []).reduce((sum, b) => sum + Math.max(flt(b.qty), 0), 0);
+            // let source_qty = total(r.message);
 
-            if (source_qty + 0.0005 < flt(required_qty) && row.source_warehouse !== RM_WAREHOUSE) {
-                let rm = await frappe.call({
-                    method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
-                    args: {
-                        item_code: row.item_code,
-                        warehouse: RM_WAREHOUSE,
-                        posting_date: frappe.datetime.get_today(),
-                        posting_time: frappe.datetime.now_time()
-                    }
-                });
-                let rm_qty = total(rm.message);
+            // if (source_qty + 0.0005 < flt(required_qty) && row.source_warehouse !== RM_WAREHOUSE) {
+            //     let rm = await frappe.call({
+            //         method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
+            //         args: {
+            //             item_code: row.item_code,
+            //             warehouse: RM_WAREHOUSE,
+            //             posting_date: frappe.datetime.get_today(),
+            //             posting_time: frappe.datetime.now_time()
+            //         }
+            //     });
+            //     let rm_qty = total(rm.message);
 
-                if (rm_qty > 0 && (source_qty <= 0 || rm_qty + 0.0005 >= flt(required_qty))) {
-                    r.message = rm.message;
-                }
-            }
+            //     if (rm_qty > 0 && (source_qty <= 0 || rm_qty + 0.0005 >= flt(required_qty))) {
+            //         r.message = rm.message;
+            //     }
+            // }
             if (!r.message || r.message.length === 0) {
                 row._batch_shortage = required_qty;
                 row._batch_available = 0;
