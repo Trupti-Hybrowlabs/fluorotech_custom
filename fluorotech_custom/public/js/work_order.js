@@ -19,7 +19,11 @@ frappe.ui.form.on("Work Order", {
             });
             frm.refresh_field('required_items');
         }
-        if (frm.doc.docstatus === 1 && ['Submitted', 'Not Started'].includes(frm.doc.status)) {
+        if (frm.doc.custom_series === 'SF.####'
+            && frm.doc.custom_sub_work_order_type !== 'Stock Bush Process'
+            && !frm.doc.custom_out_source_process
+            && frm.doc.docstatus === 1
+            && ['Submitted', 'Not Started'].includes(frm.doc.status)) {
             if (frm.doc.custom_material_transferred) {
                 frm.page.set_indicator(__('Material Transfer Completed'), 'purple');
             } else {
