@@ -1,22 +1,33 @@
 import frappe
 
 def update_work_order_transfer_status(doc, method=None):
-    wo = doc.get("work_order")
-
-    if not wo or doc.purpose != "Material Transfer":
+    if doc.purpose != "Material Transfer":
         return
 
-    if not frappe.db.exists("Work Order", wo):
-        return
+    def get_work_orders(se):
+        names = {w.strip() for w in (se.get("custom_work_orders") or "").split(",") if w.strip()}
+        if se.get("work_order"):
+            names.add(se.get("work_order"))
+        return names
 
-    base = {"work_order": wo, "purpose": "Material Transfer"}
+    for wo in get_work_orders(doc):
+        if not frappe.db.exists("Work Order", wo):
+            continue
 
-    draft = frappe.db.exists("Stock Entry", dict(base, docstatus=0))
-    submitted = frappe.db.exists("Stock Entry", dict(base, docstatus=1))
+        entries = frappe.get_all(
+            "Stock Entry",
+            filters={"purpose": "Material Transfer", "docstatus": ["<", 2]},
+            or_filters=[
+                ["work_order", "=", wo],
+                ["custom_work_orders", "like", f"%{wo}%"],
+            ],
+            fields=["docstatus", "work_order", "custom_work_orders"],
+        )
 
-    value = 1 if (submitted and not draft) else 0
-    frappe.db.set_value("Work Order", wo, "custom_material_transferred", value)
+        statuses = {se.docstatus for se in entries if wo in get_work_orders(se)}
 
+        value = 1 if (1 in statuses and 0 not in statuses) else 0
+        frappe.db.set_value("Work Order", wo, "custom_material_transferred", value)
 
 @frappe.whitelist()
 def make_stock_entry_with_transfer_check(**kwargs):
