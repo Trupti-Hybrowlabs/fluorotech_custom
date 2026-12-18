@@ -56,6 +56,28 @@ frappe.query_reports["Tracking Report"] = {
             fieldtype: "Date",
             reqd: 0
         }
-    ]
+    ],
+    formatter: function (value, row, column, data, default_formatter) {
+        value = default_formatter(value, row, column, data);
+
+        if (column.fieldname === "work_order_status" && data && data.work_order_status) {
+            const s = data.work_order_status;
+            let color = "gray";
+
+            if (s.endsWith("Material Transfer Completed")) color = "purple";
+            else if (s.endsWith("Completed")) color = "green";
+            else if (s.endsWith("In Process")) color = "yellow";
+            else if (s.endsWith("Transfer Pending") || s.endsWith("Not Started")) color = "orange";
+            else if (s.endsWith("Draft")) color = "red";
+            else if (s === "Work Order Created") color = "blue";
+            else if (s === "Under Quality Inspection") color = "light-blue";
+            else if (s === "Production Plan Not Created") color = "pink";
+            else if (s === "Work Order Not Created") color = "cyan";
+            else if (data.work_order_doctype === "Out Source Process") color = "purple";
+
+            value = `<span class="indicator-pill ${color} ellipsis">${frappe.utils.escape_html(s)}</span>`;
+        }
+        return value;
+    },
  
 };

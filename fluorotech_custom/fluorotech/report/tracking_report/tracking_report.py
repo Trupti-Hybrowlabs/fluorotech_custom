@@ -19,6 +19,12 @@ def get_columns():
     return [
         # ── ORDER / JOB INFO ──────────────────────────────────────────────
         {
+            "label": _("Status"),
+            "fieldname": "work_order_status",
+            "fieldtype": "Data",
+            "width": 160
+        },
+        {
             "label": _("Sales Order"),
             "fieldname": "sales_order_id",
             "fieldtype": "Link",
@@ -241,13 +247,6 @@ def get_columns():
             "options": "work_order_doctype",
             "width": 160
         },
-        
-        {
-            "label": _("Status"),
-            "fieldname": "work_order_status",
-            "fieldtype": "Data",
-            "width": 160
-        },
         {
             "label": _("Moulding Production Plan Date"),
             "fieldname": "moulding_production_plan_date",
@@ -434,6 +433,13 @@ def get_columns():
             "fieldtype": "Data",
             "width": 160
         },
+
+        {"label": _("SF Status"), "fieldname": "sf_status", "fieldtype": "Data", "width": 220},
+        {"label": _("SF Qty"), "fieldname": "sf_qty", "fieldtype": "Float", "width": 100},
+        {"label": _("SF Date"), "fieldname": "sf_date", "fieldtype": "Date", "width": 110},
+        {"label": _("CIC Status"), "fieldname": "cic_status", "fieldtype": "Data", "width": 130},
+        {"label": _("CIC Qty"), "fieldname": "cic_qty", "fieldtype": "Float", "width": 100},
+        {"label": _("CIC Date"), "fieldname": "cic_date", "fieldtype": "Date", "width": 110},
 
         # ── LATHE ────────────────────────────────────────────────────────
         {
@@ -1076,6 +1082,29 @@ def get_data(filters):
             se.cic_production_qty                              AS cic_production_qty,
             se2.sf_production_qty                              AS sf_production_qty,
             wo2.custom_challan_no AS sf_challan_no,
+                        (SELECT CASE
+                WHEN w.custom_series = 'SF.####'
+                     AND w.docstatus = 1
+                     AND w.status IN ('Submitted', 'Not Started')
+                     AND IFNULL(w.custom_sub_work_order_type, '') != 'Stock Bush Process'
+                     AND IFNULL(w.custom_out_source_process, '') = ''
+                THEN IF(w.custom_material_transferred = 1, 'Material Transfer Completed', 'Transfer Pending')
+                ELSE w.status
+             END
+             FROM `tabWork Order` w WHERE w.name = wo2.name)    AS sf_status,
+            (SELECT s.fg_completed_qty FROM `tabStock Entry` s
+             WHERE s.work_order = wo2.name AND s.docstatus = 1 AND s.purpose = 'Manufacture'
+             ORDER BY s.posting_date DESC, s.posting_time DESC, s.creation DESC
+             LIMIT 1)                                            AS sf_qty,
+            (SELECT DATE(w.actual_end_date) FROM `tabWork Order` w
+             WHERE w.name = wo2.name AND w.status = 'Completed') AS sf_date,
+            (SELECT w.status FROM `tabWork Order` w WHERE w.name = wo.name) AS cic_status,
+            (SELECT s.fg_completed_qty FROM `tabStock Entry` s
+             WHERE s.work_order = wo.name AND s.docstatus = 1 AND s.purpose = 'Manufacture'
+             ORDER BY s.posting_date DESC, s.posting_time DESC, s.creation DESC
+             LIMIT 1)                                            AS cic_qty,
+            (SELECT DATE(w.actual_end_date) FROM `tabWork Order` w
+             WHERE w.name = wo.name AND w.status = 'Completed')  AS cic_date,
             {lathe_select},
             {cnc_select},
             {vnc_select},
@@ -1187,6 +1216,13 @@ def get_data(filters):
                 row["work_order_status"] = docs["stores"]
         else:
             row["work_order_doctype"] = "Work Order"
+            sf, cic = row.get("sf_status"), row.get("cic_status")
+            if sf and sf != "Completed":
+                row["work_order_status"] = "SF " + sf
+            elif cic:
+                row["work_order_status"] = "CIC " + cic
+            elif sf:
+                row["work_order_status"] = "SF " + sf
 
     for row in data:
         row["moulding_qty"] = abs((row.get("finish_stock_qty") or 0) - (row.get("order_qty") or 0))
