@@ -1,60 +1,33 @@
-// frappe.ui.form.on('Stock Entry', {
-//     refresh: function(frm) {
-//         handle_work_order_series(frm);
-//     },
-//     work_order: function(frm) {
-//         handle_work_order_series(frm);
-//     }
-// });
-
-// function handle_work_order_series(frm) {
-//     if (!frm.doc.work_order) return;
-
-//     frappe.db.get_value('Work Order', frm.doc.work_order, 'custom_series')
-//         .then((r) => {
-//             let series = r.message ? r.message.custom_series : null;
-//             if (!series) return;
-
-//             let from_warehouse, to_warehouse;
-//             if (series.startsWith("CIC")) {
-//                 from_warehouse = "Machining Store – FEPL";
-//                 to_warehouse = "Under Quality Inspection - FEPL";
-//             } else if (series.startsWith("SF")) {
-//                 from_warehouse = "Molding Store – FEPL";
-//                 to_warehouse = "Inward Machining Store  – FEPL";
-//             }
-//             if (from_warehouse && to_warehouse) {
-//                 frm.set_value('from_warehouse', from_warehouse);
-//                 frm.set_value('to_warehouse', to_warehouse);
-//             }
-
-//             let type = frm.doc.stock_entry_type;
-//             let filters;
-
-//             if (type === 'Material Transfer for Manufacture') {
-//                 if (series === 'SF.####') {
-//                     filters = { s: { custom_se_source_sf: 1 }, t: { custom_se_target_sf: 1 } };
-//                 } else if (series === 'CIC.####') {
-//                     filters = { s: { custom_se_source_cic: 1 }, t: { custom_se_target_cic: 1 } };
-//                 }
-//             } else if (type === 'Manufacture') {
-//                 if (series === 'SF.####') {
-//                     filters = { s: { custom_mfg_source_sf: 1 }, t: { custom_mfg_target_sf: 1 } };
-//                 } else if (series === 'CIC.####') {
-//                     filters = { s: { custom_mfg_source_cic: 1 }, t: { custom_mfg_target_cic: 1 } };
-//                 }
-//             }
-
-//             if (filters) {
-//                 frm.set_query('s_warehouse', 'items', () => ({ filters: filters.s }));
-//                 frm.set_query('t_warehouse', 'items', () => ({ filters: filters.t }));
-//             }
-//         });
-// }
-
-
 frappe.ui.form.on('Stock Entry', {
     async refresh(frm) {
+        const hide_fg = [['Warehouse', 'name', 'not like', 'Finished Goods%FEPL']];
+
+        frappe.db.get_list('Warehouse', {
+            or_filters: [
+                ['name', 'like', 'Finish Stock Store%'],
+                ['name', 'like', 'Bush Stock Store%']
+            ],
+            pluck: 'name'
+        }).then(names => {
+            const target_query = () => {
+                if (frm.doc.stock_entry_type === 'Material Receipt')
+                    return { filters: { name: ['in', names] } };
+                if (frm.doc.stock_entry_type === 'Material Transfer' && frm.is_new())
+                    return { filters: hide_fg };
+                return { filters: { company: frm.doc.company } };
+            };
+
+            const source_query = () =>
+                (frm.doc.stock_entry_type === 'Material Transfer' && frm.is_new())
+                    ? { filters: hide_fg }
+                    : { filters: { company: frm.doc.company } };
+
+            frm.set_query('to_warehouse', target_query);
+            frm.set_query('t_warehouse', 'items', target_query);
+            frm.set_query('from_warehouse', source_query);
+            frm.set_query('s_warehouse', 'items', source_query);
+        });
+
         const purposes = ['Material Transfer for Manufacture', 'Manufacture'];
         if (!frm.is_new() || !frm.doc.work_order || !purposes.includes(frm.doc.purpose)) return;
 
@@ -92,6 +65,7 @@ frappe.ui.form.on('Stock Entry', {
 
         frm.refresh_field('items');
     },
+
     custom_quality_inspection_template: function(frm) {
         frm.clear_table('custom_parameters');
 
@@ -106,5 +80,12 @@ frappe.ui.form.on('Stock Entry', {
         } else {
             frm.refresh_field('custom_parameters');
         }
+    },
+
+    stock_entry_type(frm) {
+        if (frm.doc.stock_entry_type !== 'Material Receipt') return;
+        frm.set_value('to_warehouse', '');
+        frm.doc.items.forEach(r =>
+            frappe.model.set_value(r.doctype, r.name, 't_warehouse', ''));
     }
 });

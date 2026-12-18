@@ -58,7 +58,8 @@ doctype_js = {
     "Stock Entry": "public/js/stock_entry.js",
     "Quality Inspection": "public/js/quality_inspection.js",
     "Job Card": "public/js/job_card.js",
-    "Purchase Receipt": "public/js/purchase_receipt.js"
+    "Purchase Receipt": "public/js/purchase_receipt.js",
+    "Delivery Note": "public/js/delivery_note.js"
 }
 
 
