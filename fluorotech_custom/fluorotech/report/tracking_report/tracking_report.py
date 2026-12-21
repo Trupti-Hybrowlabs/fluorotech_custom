@@ -43,12 +43,12 @@ def get_columns():
             "fieldtype": "Date",
             "width": 110
         },
-        {
-            "label": _("Development / Production"),
-            "fieldname": "dev_or_production",
-            "fieldtype": "Data",
-            "width": 150
-        },
+        # {
+        #     "label": _("Development / Production"),
+        #     "fieldname": "dev_or_production",
+        #     "fieldtype": "Data",
+        #     "width": 150
+        # },
         {
             "label": _("Customer"),
             "fieldname": "customer",
@@ -234,12 +234,12 @@ def get_columns():
         },
 
         # ── MOULDING ─────────────────────────────────────────────────────
-        {
-            "label": _("Production Plan No"),
-            "fieldname": "production_plan_no",
-            "fieldtype": "Data",
-            "width": 140
-        },
+        # {
+        #     "label": _("Production Plan No"),
+        #     "fieldname": "production_plan_no",
+        #     "fieldtype": "Data",
+        #     "width": 140
+        # },
         {
             "label": _("Work Order"),
             "fieldname": "work_order_id",
@@ -247,12 +247,12 @@ def get_columns():
             "options": "work_order_doctype",
             "width": 160
         },
-        {
-            "label": _("Moulding Production Plan Date"),
-            "fieldname": "moulding_production_plan_date",
-            "fieldtype": "Date",
-            "width": 190
-        },
+        # {
+        #     "label": _("Moulding Production Plan Date"),
+        #     "fieldname": "moulding_production_plan_date",
+        #     "fieldtype": "Date",
+        #     "width": 190
+        # },
         {
             "label": _("Moulding Date"),
             "fieldname": "moulding_date",
@@ -265,12 +265,12 @@ def get_columns():
             "fieldtype": "Data",
             "width": 90
         },
-        {
-            "label": _("Moulding Job Card No"),
-            "fieldname": "moulding_job_card_no",
-            "fieldtype": "Data",
-            "width": 160
-        },
+        # {
+        #     "label": _("Moulding Job Card No"),
+        #     "fieldname": "moulding_job_card_no",
+        #     "fieldtype": "Data",
+        #     "width": 160
+        # },
         {
             "label": _("Batch No"),
             "fieldname": "batch_no",
@@ -303,12 +303,12 @@ def get_columns():
         },
 
         # ── SINTERING ────────────────────────────────────────────────────
-        {
-            "label": _("Sintering Plan Date"),
-            "fieldname": "sintering_plan_date",
-            "fieldtype": "Date",
-            "width": 140
-        },
+        # {
+        #     "label": _("Sintering Plan Date"),
+        #     "fieldname": "sintering_plan_date",
+        #     "fieldtype": "Date",
+        #     "width": 140
+        # },
         {
             "label": _("Sintering Done Date"),
             "fieldname": "sintering_done_date",
@@ -347,12 +347,12 @@ def get_columns():
         },
 
         # ── STRAIGHTENING ────────────────────────────────────────────────
-        {
-            "label": _("Straightening Plan Date"),
-            "fieldname": "straightening_plan_date",
-            "fieldtype": "Date",
-            "width": 170
-        },
+        # {
+        #     "label": _("Straightening Plan Date"),
+        #     "fieldname": "straightening_plan_date",
+        #     "fieldtype": "Date",
+        #     "width": 170
+        # },
         {
             "label": _("Straightening Done Date"),
             "fieldname": "straightening_done_date",
@@ -442,24 +442,24 @@ def get_columns():
         {"label": _("CIC Date"), "fieldname": "cic_date", "fieldtype": "Date", "width": 110},
 
         # ── LATHE ────────────────────────────────────────────────────────
-        {
-            "label": _("Lathe Production Plan Date"),
-            "fieldname": "lathe_production_plan_date",
-            "fieldtype": "Date",
-            "width": 180
-        },
+        # {
+        #     "label": _("Lathe Production Plan Date"),
+        #     "fieldname": "lathe_production_plan_date",
+        #     "fieldtype": "Date",
+        #     "width": 180
+        # },
         {
             "label": _("Lathe Production Date"),
             "fieldname": "lathe_production_date",
             "fieldtype": "Date",
             "width": 150
         },
-        {
-            "label": _("Lathe Job Card No"),
-            "fieldname": "lathe_job_card_no",
-            "fieldtype": "Data",
-            "width": 140
-        },
+        # {
+        #     "label": _("Lathe Job Card No"),
+        #     "fieldname": "lathe_job_card_no",
+        #     "fieldtype": "Data",
+        #     "width": 140
+        # },
         {
             "label": _("Lathe Machine No"),
             "fieldname": "lathe_machine_no",
@@ -492,24 +492,24 @@ def get_columns():
         },
 
         # ── CNC ──────────────────────────────────────────────────────────
-        {
-            "label": _("CNC Production Plan Date"),
-            "fieldname": "cnc_production_plan_date",
-            "fieldtype": "Date",
-            "width": 175
-        },
+        # {
+        #     "label": _("CNC Production Plan Date"),
+        #     "fieldname": "cnc_production_plan_date",
+        #     "fieldtype": "Date",
+        #     "width": 175
+        # },
         {
             "label": _("CNC Production Date"),
             "fieldname": "cnc_production_date",
             "fieldtype": "Date",
             "width": 150
         },
-        {
-            "label": _("CNC Job Card No"),
-            "fieldname": "cnc_job_card_no",
-            "fieldtype": "Data",
-            "width": 140
-        },
+        # {
+        #     "label": _("CNC Job Card No"),
+        #     "fieldname": "cnc_job_card_no",
+        #     "fieldtype": "Data",
+        #     "width": 140
+        # },
         {
             "label": _("CNC Machine No"),
             "fieldname": "cnc_machine_no",
@@ -542,24 +542,24 @@ def get_columns():
         },
 
         # ── VNC ──────────────────────────────────────────────────────────
-        {
-            "label": _("VMC Production Plan Date"),
-            "fieldname": "vnc_production_plan_date",
-            "fieldtype": "Date",
-            "width": 175
-        },
+        # {
+        #     "label": _("VMC Production Plan Date"),
+        #     "fieldname": "vnc_production_plan_date",
+        #     "fieldtype": "Date",
+        #     "width": 175
+        # },
         {
             "label": _("VMC Production Date"),
             "fieldname": "vnc_production_date",
             "fieldtype": "Date",
             "width": 150
         },
-        {
-            "label": _("VMC Job Card No"),
-            "fieldname": "vnc_job_card_no",
-            "fieldtype": "Data",
-            "width": 140
-        },
+        # {
+        #     "label": _("VMC Job Card No"),
+        #     "fieldname": "vnc_job_card_no",
+        #     "fieldtype": "Data",
+        #     "width": 140
+        # },
         {
             "label": _("VMC Machine No"),
             "fieldname": "vnc_machine_no",

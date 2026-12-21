@@ -232,9 +232,13 @@ frappe.ui.form.on("Work Order", {
         if (frm.doc.custom_sub_work_order_type === 'Stock Bush Process') return;
 
         let errors = [];
+        let all_in_source = true;
         for (const row of (frm.doc.required_items || [])) {
-            if (!row.item_code || !row.source_warehouse) continue;
+            if (!row.item_code) continue;
+            if (!row.source_warehouse) { all_in_source = false; continue; }
             let required = flt(frm.doc.custom_total_mold_weight || row.required_qty);
+            let in_source = total_qty(await get_batches(row.item_code, row.source_warehouse));
+            if (in_source + 0.0005 < required) all_in_source = false;
             let available = total_qty(await pick_batches(row, required));
             if (available + 0.0005 < required) {
                 errors.push(`${row.item_code}: required ${required}, available in ${RM_WAREHOUSE} ${flt(available, 3)}`);
@@ -244,6 +248,8 @@ frappe.ui.form.on("Work Order", {
         if (errors.length) {
             frappe.validated = false;
             frappe.msgprint({ title: __('Not enough stock'), indicator: 'red', message: errors.join('<br>') });
+        } else if (all_in_source && (frm.doc.required_items || []).length) {
+            frm.doc.custom_material_transferred = 1;
         }
     },
     custom_series: function(frm) {
