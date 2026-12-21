@@ -227,80 +227,25 @@ frappe.ui.form.on("Work Order", {
     //     fetch_fifo_batches_for_all_items(frm);
     // }
 
-    before_submit: function(frm) {
+    before_submit: async function(frm) {
         if (frm.doc.custom_series !== 'SF.####') return;
         if (frm.doc.custom_sub_work_order_type === 'Stock Bush Process') return;
-        let checks = (frm.doc.required_items || [])
-            .filter(row => row.item_code)
-            .map(row => {
-                let required_qty = flt(frm.doc.custom_total_mold_weight || row.required_qty);
-                if (required_qty <= 0) return Promise.resolve(null);
 
-                return Promise.resolve(
-                    frappe.call({
-                        method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
-                        args: {
-                            item_code: row.item_code,
-                            warehouse: 'Raw Material Store – FEPL',
-                            posting_date: frappe.datetime.get_today(),
-                            posting_time: frappe.datetime.now_time()
-                        }
-                    })
-                ).then(r => {
-                    let available = (r.message || [])
-                        .filter(b => flt(b.qty) > 0)
-                        .reduce((sum, b) => sum + flt(b.qty), 0);
-
-                    if (available + 0.0005 < required_qty) {
-                        return {
-                            item_code: row.item_code,
-                            warehouse: 'Raw Material Store – FEPL',
-                            required: required_qty,
-                            available: flt(available, 3),
-                            shortage: flt(required_qty - available, 3)
-                        };
-                    }
-                    return null;
-                });
-            });
-
-        return Promise.all(checks).then(results => {
-            let errors = results.filter(Boolean);
-
-            if (errors.length) {
-                frappe.validated = false;
-                frappe.msgprint({
-                    title: __('Work Order cannot be submitted'),
-                    indicator: 'red',
-                    wide: true,
-                    message: `
-                        <p>${__('Raw Material Store does not have enough batch quantity for the following items:')}</p>
-                        <table class="table table-bordered">
-                            <thead>
-                                <tr>
-                                    <th>${__('Item')}</th>
-                                    <th>${__('Warehouse')}</th>
-                                    <th class="text-right">${__('Required Qty')}</th>
-                                    <th class="text-right">${__('Available Qty')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${errors.map(e => `
-                                    <tr>
-                                        <td><b>${e.item_code}</b></td>
-                                        <td>${e.warehouse}</td>
-                                        <td class="text-right">${e.required}</td>
-                                        <td class="text-right">${e.available}</td>
-                                    </tr>`).join('')}
-                            </tbody>
-                        </table>
-                        <p>${__('Please add the stock in Raw Material Store – FEPL and then submit.')}</p>
-                    `
-                });
+        let errors = [];
+        for (const row of (frm.doc.required_items || [])) {
+            if (!row.item_code || !row.source_warehouse) continue;
+            let required = flt(frm.doc.custom_total_mold_weight || row.required_qty);
+            let available = total_qty(await pick_batches(row, required));
+            if (available + 0.0005 < required) {
+                errors.push(`${row.item_code}: required ${required}, available in ${RM_WAREHOUSE} ${flt(available, 3)}`);
             }
-        });
-    },
+        }
 
+        if (errors.length) {
+            frappe.validated = false;
+            frappe.msgprint({ title: __('Not enough stock'), indicator: 'red', message: errors.join('<br>') });
+        }
+    },
     custom_series: function(frm) {
         frm.clear_table('custom_process_tracking');
         set_processes(frm);
@@ -507,8 +452,33 @@ function fetch_fifo_batches_for_all_items(frm) {
         }
     });
 }
-function fetch_fifo_batches_for_single_row(frm, row, cdt = null, cdn = null) {
-    let required_qty = frm.doc.custom_total_mold_weight || row.required_qty || 0;
+
+const RM_WAREHOUSE = 'Raw Material Store – FEPL';
+
+function get_batches(item_code, warehouse) {
+    return frappe.call({
+        method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
+        args: {
+            item_code: item_code,
+            warehouse: warehouse,
+            posting_date: frappe.datetime.get_today(),
+            posting_time: frappe.datetime.now_time()
+        }
+    }).then(r => (r.message || []).filter(b => flt(b.qty) > 0));
+}
+
+const total_qty = list => list.reduce((sum, b) => sum + flt(b.qty), 0);
+
+async function pick_batches(row, required_qty) {
+    let batches = await get_batches(row.item_code, row.source_warehouse);
+    if (total_qty(batches) + 0.0005 < required_qty) {
+        batches = await get_batches(row.item_code, RM_WAREHOUSE);
+    }
+    return batches;
+}
+
+async function fetch_fifo_batches_for_single_row(frm, row, cdt = null, cdn = null) {
+    let required_qty = flt(frm.doc.custom_total_mold_weight || row.required_qty);
     if (required_qty <= 0) return;
 
     if (!row.source_warehouse) {
@@ -516,86 +486,21 @@ function fetch_fifo_batches_for_single_row(frm, row, cdt = null, cdn = null) {
         return;
     }
 
-    frappe.call({
-        method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
-        args: {
-            item_code: row.item_code,
-            warehouse: 'Raw Material Store – FEPL',
-            posting_date: frappe.datetime.get_today(),
-            posting_time: frappe.datetime.now_time()
-        },
-        callback: async function(r) {
-            // const RM_WAREHOUSE = 'Raw Material Store – FEPL';
-            // const total = list => (list || []).reduce((sum, b) => sum + Math.max(flt(b.qty), 0), 0);
-            // let source_qty = total(r.message);
+    let batches = await pick_batches(row, required_qty);
+    batches.sort((a, b) => a.batch_no > b.batch_no ? 1 : -1);
 
-            // if (source_qty + 0.0005 < flt(required_qty) && row.source_warehouse !== RM_WAREHOUSE) {
-            //     let rm = await frappe.call({
-            //         method: 'erpnext.stock.doctype.batch.batch.get_batch_qty',
-            //         args: {
-            //             item_code: row.item_code,
-            //             warehouse: RM_WAREHOUSE,
-            //             posting_date: frappe.datetime.get_today(),
-            //             posting_time: frappe.datetime.now_time()
-            //         }
-            //     });
-            //     let rm_qty = total(rm.message);
+    let remaining = required_qty;
+    let picked = [];
+    for (let batch of batches) {
+        if (remaining <= 0) break;
+        let take = Math.min(batch.qty, remaining);
+        picked.push({ batch: batch.batch_no, qty: flt(take, 3) });
+        remaining -= take;
+    }
 
-            //     if (rm_qty > 0 && (source_qty <= 0 || rm_qty + 0.0005 >= flt(required_qty))) {
-            //         r.message = rm.message;
-            //     }
-            // }
-            if (!r.message || r.message.length === 0) {
-                row._batch_shortage = required_qty;
-                row._batch_available = 0;
-                if (row.custom_batch_no || row.custom_batch_display) {
-                    frappe.model.set_value(cdt, cdn, "custom_batch_no", "");
-                    frappe.model.set_value(cdt, cdn, "custom_batch_display", "");
-                }
-                return;
-            }
-
-            let batches = r.message
-                .filter(b => b.qty > 0)
-                .sort((a, b) => a.batch_no > b.batch_no ? 1 : -1);
-
-            let remaining_qty = required_qty;
-            let batch_data = [];
-
-            for (let batch of batches) {
-                if (remaining_qty <= 0) break;
-
-                let qty_to_take = Math.min(batch.qty, remaining_qty);
-                batch_data.push({
-                    batch: batch.batch_no,
-                    qty: parseFloat(qty_to_take.toFixed(3))
-                });
-                remaining_qty -= qty_to_take;
-            }
-
-            row._batch_shortage = remaining_qty > 0 ? parseFloat(remaining_qty.toFixed(3)) : 0;
-            row._batch_available = parseFloat((required_qty - remaining_qty).toFixed(3));
-
-            if (batch_data.length === 0) {
-                if (row.custom_batch_no || row.custom_batch_display) {
-                    frappe.model.set_value(cdt, cdn, "custom_batch_no", "");
-                    frappe.model.set_value(cdt, cdn, "custom_batch_display", "");
-                }
-                return;
-            }
-
-            let batch_string = batch_data.map(b => `${b.batch}:${b.qty}`).join(',');
-            let display_string = batch_data.map(b => b.batch).join(', ');
-
-            if (cdt && cdn) {
-                frappe.model.set_value(cdt, cdn, "custom_batch_no", batch_string);
-                frappe.model.set_value(cdt, cdn, "custom_batch_display", display_string); 
-            } else {
-                row.custom_batch_no = batch_string;
-            }
-
-            frm.refresh_field("required_items");
-        }
+    frappe.model.set_value(cdt || row.doctype, cdn || row.name, {
+        custom_batch_no: picked.map(b => `${b.batch}:${b.qty}`).join(','),
+        custom_batch_display: picked.map(b => b.batch).join(', ')
     });
 }
 
