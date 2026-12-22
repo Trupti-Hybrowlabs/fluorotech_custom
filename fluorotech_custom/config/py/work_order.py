@@ -213,3 +213,31 @@ def rework_manufacture_entry(work_order, rework_qty, quality_inspection=None, st
     frappe.db.set_value("Work Order", work_order, "custom_machining_completed", 0)
 
     return new.name
+
+
+@frappe.whitelist()
+def get_reserved_batch_qty(item_code, exclude_wo=None, transferred=0):
+    rows = frappe.db.sql("""
+        SELECT woi.custom_batch_no
+        FROM `tabWork Order Item` woi
+        INNER JOIN `tabWork Order` wo ON wo.name = woi.parent
+        WHERE woi.item_code = %(item_code)s
+          AND wo.docstatus < 2
+          AND wo.custom_material_transferred = %(transferred)s
+          AND wo.status NOT IN ('Completed', 'Stopped', 'Cancelled', 'In Process')
+          AND IFNULL(woi.custom_batch_no, '') != ''
+          AND wo.name != %(exclude_wo)s
+    """, {
+        "item_code": item_code,
+        "transferred": frappe.utils.cint(transferred),
+        "exclude_wo": exclude_wo or "",
+    })
+
+    reserved = {}
+    for (value,) in rows:
+        for part in value.split(","):
+            if ":" in part:
+                batch, qty = part.rsplit(":", 1)
+                batch = batch.strip()
+                reserved[batch] = reserved.get(batch, 0) + frappe.utils.flt(qty)
+    return reserved

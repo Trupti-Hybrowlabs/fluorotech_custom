@@ -1,4 +1,21 @@
 frappe.ui.form.on("Purchase Receipt", {
+	refresh(frm) {
+		const get_filters = (rows, company) => {
+			const codes = rows.map(r => r.item_code).filter(Boolean);
+			const is_rm = codes.length && codes.every(c => c.startsWith('RM'));
+
+			return {
+				filters: [
+					['Warehouse', 'name', is_rm ? 'like' : 'not like', 'Raw Material Store%FEPL'],
+					['Warehouse', 'company', '=', company]
+				]
+			};
+		};
+
+		frm.set_query('warehouse', 'items', (doc, cdt, cdn) => get_filters([locals[cdt][cdn]], doc.company));
+		frm.set_query('set_warehouse', doc => get_filters(doc.items || [], doc.company));
+	},
+
 	supplier: function (frm) {
 		if (
 			frm.doc.supplier &&

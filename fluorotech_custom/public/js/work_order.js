@@ -237,11 +237,13 @@ frappe.ui.form.on("Work Order", {
             if (!row.item_code) continue;
             if (!row.source_warehouse) { all_in_source = false; continue; }
             let required = flt(frm.doc.custom_total_mold_weight || row.required_qty);
-            let in_source = total_qty(await get_batches(row.item_code, row.source_warehouse));
+            let in_source = total_qty(await get_free_batches(row.item_code, row.source_warehouse, row.source_warehouse === RM_WAREHOUSE ? 0 : 1));
             if (in_source + 0.0005 < required) all_in_source = false;
             let available = total_qty(await pick_batches(row, required));
             if (available + 0.0005 < required) {
-                errors.push(`${row.item_code}: required ${required}, available in ${RM_WAREHOUSE} ${flt(available, 3)}`);
+                let wh = in_source > 0 ? row.source_warehouse : RM_WAREHOUSE;
+                let qty_avail = in_source > 0 ? in_source : available;
+                errors.push(`${row.item_code}: required ${required}, available in ${wh} ${flt(qty_avail, 3)}`);
             }
         }
 
@@ -475,10 +477,26 @@ function get_batches(item_code, warehouse) {
 
 const total_qty = list => list.reduce((sum, b) => sum + flt(b.qty), 0);
 
+async function get_free_batches(item_code, warehouse, transferred) {
+    const wo = (cur_frm && !cur_frm.is_new()) ? cur_frm.doc.name : '';
+    const [list, reserved_res] = await Promise.all([
+        get_batches(item_code, warehouse),
+        frappe.call({
+            method: 'fluorotech_custom.config.py.work_order.get_reserved_batch_qty',
+            args: { item_code: item_code, exclude_wo: wo, transferred: transferred }
+        })
+    ]);
+    const reserved = reserved_res.message || {};
+    return list
+        .map(b => ({ ...b, qty: flt(b.qty) - flt(reserved[b.batch_no]) }))
+        .filter(b => b.qty > 0);
+}
+
 async function pick_batches(row, required_qty) {
-    let batches = await get_batches(row.item_code, row.source_warehouse);
-    if (total_qty(batches) + 0.0005 < required_qty) {
-        batches = await get_batches(row.item_code, RM_WAREHOUSE);
+    let src_transferred = row.source_warehouse === RM_WAREHOUSE ? 0 : 1;
+    let batches = await get_free_batches(row.item_code, row.source_warehouse, src_transferred);
+    if (!batches.length) {
+        batches = await get_free_batches(row.item_code, RM_WAREHOUSE, 0);
     }
     return batches;
 }

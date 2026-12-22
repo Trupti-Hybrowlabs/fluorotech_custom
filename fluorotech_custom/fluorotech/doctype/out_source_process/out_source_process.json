@@ -126,6 +126,7 @@
   {
    "fieldname": "prod_plan_references",
    "fieldtype": "Table",
+   "hidden": 1,
    "label": "Production Plan Reference",
    "options": "Production Plan Item Reference",
    "read_only": 1
@@ -169,7 +170,7 @@
    "link_fieldname": "custom_out_source_process"
   }
  ],
- "modified": "2026-12-08 10:32:26.231684",
+ "modified": "2026-12-22 11:28:11.393100",
  "modified_by": "Administrator",
  "module": "Fluorotech",
  "name": "Out Source Process",
