@@ -2,6 +2,8 @@ frappe.ui.form.on('Stock Entry', {
     async refresh(frm) {
         const hide_fg = [['Warehouse', 'name', 'not like', 'Finished Goods%FEPL']];
 
+        const is_admin = ['Administrator', 'it.support@fluorotechgroup.com'].includes(frappe.session.user);
+
         frappe.db.get_list('Warehouse', {
             or_filters: [
                 ['name', 'like', 'Finish Stock Store%'],
@@ -10,17 +12,21 @@ frappe.ui.form.on('Stock Entry', {
             pluck: 'name'
         }).then(names => {
             const target_query = () => {
+                if (is_admin) return {};  
                 if (frm.doc.stock_entry_type === 'Material Receipt')
                     return { filters: { name: ['in', names] } };
-                if (frm.doc.stock_entry_type === 'Material Transfer' && frm.is_new())
+                if (frm.doc.stock_entry_type === 'Material Transfer' && is_admin) return {};
+                if (frm.doc.stock_entry_type === 'Material Transfer' && frm.is_new() && !is_admin)
                     return { filters: hide_fg };
                 return { filters: { company: frm.doc.company } };
             };
 
-            const source_query = () =>
-                (frm.doc.stock_entry_type === 'Material Transfer' && frm.is_new())
-                    ? { filters: hide_fg }
-                    : { filters: { company: frm.doc.company } };
+            const source_query = () => {
+                if (is_admin) return {};  
+                if (frm.doc.stock_entry_type === 'Material Transfer' && is_admin) return {};
+                if (frm.doc.stock_entry_type === 'Material Transfer' && frm.is_new()) return { filters: hide_fg };
+                return { filters: { company: frm.doc.company } };
+            };
 
             frm.set_query('to_warehouse', target_query);
             frm.set_query('t_warehouse', 'items', target_query);
