@@ -511,7 +511,18 @@ async function fetch_fifo_batches_for_single_row(frm, row, cdt = null, cdn = nul
     }
 
     let batches = await pick_batches(row, required_qty);
-    batches.sort((a, b) => a.batch_no > b.batch_no ? 1 : -1);
+    if (batches.length > 1) {
+        const info = await frappe.db.get_list('Batch', {
+            filters: { name: ['in', batches.map(b => b.batch_no)] },
+            fields: ['name', 'manufacturing_date', 'creation'],
+            limit_page_length: 0
+        });
+        const sort_key = {};
+        info.forEach(i => {
+            sort_key[i.name] = (i.manufacturing_date || String(i.creation).slice(0, 10)) + ' ' + i.creation;
+        });
+        batches.sort((a, b) => (sort_key[a.batch_no] || '') > (sort_key[b.batch_no] || '') ? 1 : -1);
+    }
 
     let remaining = required_qty;
     let picked = [];
