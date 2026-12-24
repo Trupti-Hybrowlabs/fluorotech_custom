@@ -253,12 +253,12 @@ def get_columns():
         #     "fieldtype": "Date",
         #     "width": 190
         # },
-        {
-            "label": _("Moulding Date"),
-            "fieldname": "moulding_date",
-            "fieldtype": "Date",
-            "width": 120
-        },
+        # {
+        #     "label": _("Moulding Date"),
+        #     "fieldname": "moulding_date",
+        #     "fieldtype": "Date",
+        #     "width": 120
+        # },
         {
             "label": _("Press No"),
             "fieldname": "press_no",
@@ -277,30 +277,30 @@ def get_columns():
             "fieldtype": "Data",
             "width": 100
         },
-        {
-            "label": _("Moulding Qty Produced"),
-            "fieldname": "moulding_qty_produced",
-            "fieldtype": "Float",
-            "width": 160
-        },
-        {
-            "label": _("Moulding Qty Rejected"),
-            "fieldname": "moulding_qty_rejected",
-            "fieldtype": "Float",
-            "width": 160
-        },
-        {
-            "label": _("Moulding Qty Accepted"),
-            "fieldname": "moulding_qty_accepted",
-            "fieldtype": "Float",
-            "width": 160
-        },
-        {
-            "label": _("Moulding Rejection Reason"),
-            "fieldname": "moulding_rejection_reason",
-            "fieldtype": "Data",
-            "width": 180
-        },
+        # {
+        #     "label": _("Moulding Qty Produced"),
+        #     "fieldname": "moulding_qty_produced",
+        #     "fieldtype": "Float",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("Moulding Qty Rejected"),
+        #     "fieldname": "moulding_qty_rejected",
+        #     "fieldtype": "Float",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("Moulding Qty Accepted"),
+        #     "fieldname": "moulding_qty_accepted",
+        #     "fieldtype": "Float",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("Moulding Rejection Reason"),
+        #     "fieldname": "moulding_rejection_reason",
+        #     "fieldtype": "Data",
+        #     "width": 180
+        # },
 
         # ── SINTERING ────────────────────────────────────────────────────
         # {
@@ -309,42 +309,42 @@ def get_columns():
         #     "fieldtype": "Date",
         #     "width": 140
         # },
-        {
-            "label": _("Sintering Done Date"),
-            "fieldname": "sintering_done_date",
-            "fieldtype": "Date",
-            "width": 140
-        },
-        {
-            "label": _("Sintering Oven No"),
-            "fieldname": "sintering_oven_no",
-            "fieldtype": "Data",
-            "width": 130
-        },
-        {
-            "label": _("Sintering Qty Produced"),
-            "fieldname": "sintering_qty_produced",
-            "fieldtype": "Float",
-            "width": 160
-        },
-        {
-            "label": _("Sintering Qty Rejected"),
-            "fieldname": "sintering_qty_rejected",
-            "fieldtype": "Float",
-            "width": 160
-        },
-        {
-            "label": _("Sintering Qty Accepted"),
-            "fieldname": "sintering_qty_accepted",
-            "fieldtype": "Float",
-            "width": 160
-        },
-        {
-            "label": _("Sintering Rejection Reason"),
-            "fieldname": "sintering_rejection_reason",
-            "fieldtype": "Data",
-            "width": 180
-        },
+        # {
+        #     "label": _("Sintering Done Date"),
+        #     "fieldname": "sintering_done_date",
+        #     "fieldtype": "Date",
+        #     "width": 140
+        # },
+        # {
+        #     "label": _("Sintering Oven No"),
+        #     "fieldname": "sintering_oven_no",
+        #     "fieldtype": "Data",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("Sintering Qty Produced"),
+        #     "fieldname": "sintering_qty_produced",
+        #     "fieldtype": "Float",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("Sintering Qty Rejected"),
+        #     "fieldname": "sintering_qty_rejected",
+        #     "fieldtype": "Float",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("Sintering Qty Accepted"),
+        #     "fieldname": "sintering_qty_accepted",
+        #     "fieldtype": "Float",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("Sintering Rejection Reason"),
+        #     "fieldname": "sintering_rejection_reason",
+        #     "fieldtype": "Data",
+        #     "width": 180
+        # },
 
         # ── STRAIGHTENING ────────────────────────────────────────────────
         # {
@@ -353,42 +353,42 @@ def get_columns():
         #     "fieldtype": "Date",
         #     "width": 170
         # },
-        {
-            "label": _("Straightening Done Date"),
-            "fieldname": "straightening_done_date",
-            "fieldtype": "Date",
-            "width": 170
-        },
-        {
-            "label": _("Straightening Oven No"),
-            "fieldname": "straightening_oven_no",
-            "fieldtype": "Data",
-            "width": 160
-        },
-        {
-            "label": _("Straightening Qty Produced"),
-            "fieldname": "straightening_qty_produced",
-            "fieldtype": "Float",
-            "width": 185
-        },
-        {
-            "label": _("Straightening Qty Rejected"),
-            "fieldname": "straightening_qty_rejected",
-            "fieldtype": "Float",
-            "width": 185
-        },
-        {
-            "label": _("Straightening Qty Accepted"),
-            "fieldname": "straightening_qty_accepted",
-            "fieldtype": "Float",
-            "width": 185
-        },
-        {
-            "label": _("Straightening Rejection Reason"),
-            "fieldname": "straightening_rejection_reason",
-            "fieldtype": "Data",
-            "width": 200
-        },
+        # {
+        #     "label": _("Straightening Done Date"),
+        #     "fieldname": "straightening_done_date",
+        #     "fieldtype": "Date",
+        #     "width": 170
+        # },
+        # {
+        #     "label": _("Straightening Oven No"),
+        #     "fieldname": "straightening_oven_no",
+        #     "fieldtype": "Data",
+        #     "width": 160
+        # },
+        # {
+        #     "label": _("Straightening Qty Produced"),
+        #     "fieldname": "straightening_qty_produced",
+        #     "fieldtype": "Float",
+        #     "width": 185
+        # },
+        # {
+        #     "label": _("Straightening Qty Rejected"),
+        #     "fieldname": "straightening_qty_rejected",
+        #     "fieldtype": "Float",
+        #     "width": 185
+        # },
+        # {
+        #     "label": _("Straightening Qty Accepted"),
+        #     "fieldname": "straightening_qty_accepted",
+        #     "fieldtype": "Float",
+        #     "width": 185
+        # },
+        # {
+        #     "label": _("Straightening Rejection Reason"),
+        #     "fieldname": "straightening_rejection_reason",
+        #     "fieldtype": "Data",
+        #     "width": 200
+        # },
 
         # ── STAGE INSPECTION ─────────────────────────────────────────────
         {
@@ -435,7 +435,7 @@ def get_columns():
         },
 
         {"label": _("SF Status"), "fieldname": "sf_status", "fieldtype": "Data", "width": 220},
-        {"label": _("SF Qty"), "fieldname": "sf_qty", "fieldtype": "Float", "width": 100},
+        {"label": _("SF Final Qty"), "fieldname": "sf_qty", "fieldtype": "Float", "width": 100},
         {"label": _("SF Date"), "fieldname": "sf_date", "fieldtype": "Date", "width": 110},
         {"label": _("CIC Status"), "fieldname": "cic_status", "fieldtype": "Data", "width": 130},
         {"label": _("CIC Qty"), "fieldname": "cic_qty", "fieldtype": "Float", "width": 100},
@@ -448,48 +448,48 @@ def get_columns():
         #     "fieldtype": "Date",
         #     "width": 180
         # },
-        {
-            "label": _("Lathe Production Date"),
-            "fieldname": "lathe_production_date",
-            "fieldtype": "Date",
-            "width": 150
-        },
+        # {
+        #     "label": _("Lathe Production Date"),
+        #     "fieldname": "lathe_production_date",
+        #     "fieldtype": "Date",
+        #     "width": 150
+        # },
         # {
         #     "label": _("Lathe Job Card No"),
         #     "fieldname": "lathe_job_card_no",
         #     "fieldtype": "Data",
         #     "width": 140
         # },
-        {
-            "label": _("Lathe Machine No"),
-            "fieldname": "lathe_machine_no",
-            "fieldtype": "Data",
-            "width": 130
-        },
-        {
-            "label": _("Lathe Qty Produced"),
-            "fieldname": "lathe_qty_produced",
-            "fieldtype": "Float",
-            "width": 140
-        },
-        {
-            "label": _("Lathe Qty Rejected"),
-            "fieldname": "lathe_qty_rejected",
-            "fieldtype": "Float",
-            "width": 140
-        },
-        {
-            "label": _("Lathe Qty Accepted"),
-            "fieldname": "lathe_qty_accepted",
-            "fieldtype": "Float",
-            "width": 140
-        },
-        {
-            "label": _("Lathe Rejection Reason"),
-            "fieldname": "lathe_rejection_reason",
-            "fieldtype": "Data",
-            "width": 160
-        },
+        # {
+        #     "label": _("Lathe Machine No"),
+        #     "fieldname": "lathe_machine_no",
+        #     "fieldtype": "Data",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("Lathe Qty Produced"),
+        #     "fieldname": "lathe_qty_produced",
+        #     "fieldtype": "Float",
+        #     "width": 140
+        # },
+        # {
+        #     "label": _("Lathe Qty Rejected"),
+        #     "fieldname": "lathe_qty_rejected",
+        #     "fieldtype": "Float",
+        #     "width": 140
+        # },
+        # {
+        #     "label": _("Lathe Qty Accepted"),
+        #     "fieldname": "lathe_qty_accepted",
+        #     "fieldtype": "Float",
+        #     "width": 140
+        # },
+        # {
+        #     "label": _("Lathe Rejection Reason"),
+        #     "fieldname": "lathe_rejection_reason",
+        #     "fieldtype": "Data",
+        #     "width": 160
+        # },
 
         # ── CNC ──────────────────────────────────────────────────────────
         # {
@@ -498,48 +498,48 @@ def get_columns():
         #     "fieldtype": "Date",
         #     "width": 175
         # },
-        {
-            "label": _("CNC Production Date"),
-            "fieldname": "cnc_production_date",
-            "fieldtype": "Date",
-            "width": 150
-        },
+        # {
+        #     "label": _("CNC Production Date"),
+        #     "fieldname": "cnc_production_date",
+        #     "fieldtype": "Date",
+        #     "width": 150
+        # },
         # {
         #     "label": _("CNC Job Card No"),
         #     "fieldname": "cnc_job_card_no",
         #     "fieldtype": "Data",
         #     "width": 140
         # },
-        {
-            "label": _("CNC Machine No"),
-            "fieldname": "cnc_machine_no",
-            "fieldtype": "Data",
-            "width": 130
-        },
-        {
-            "label": _("CNC Qty Produced"),
-            "fieldname": "cnc_qty_produced",
-            "fieldtype": "Float",
-            "width": 130
-        },
-        {
-            "label": _("CNC Qty Rejected"),
-            "fieldname": "cnc_qty_rejected",
-            "fieldtype": "Float",
-            "width": 130
-        },
-        {
-            "label": _("CNC Qty Accepted"),
-            "fieldname": "cnc_qty_accepted",
-            "fieldtype": "Float",
-            "width": 130
-        },
-        {
-            "label": _("CNC Rejection Reason"),
-            "fieldname": "cnc_rejection_reason",
-            "fieldtype": "Data",
-            "width": 160
-        },
+        # {
+        #     "label": _("CNC Machine No"),
+        #     "fieldname": "cnc_machine_no",
+        #     "fieldtype": "Data",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("CNC Qty Produced"),
+        #     "fieldname": "cnc_qty_produced",
+        #     "fieldtype": "Float",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("CNC Qty Rejected"),
+        #     "fieldname": "cnc_qty_rejected",
+        #     "fieldtype": "Float",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("CNC Qty Accepted"),
+        #     "fieldname": "cnc_qty_accepted",
+        #     "fieldtype": "Float",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("CNC Rejection Reason"),
+        #     "fieldname": "cnc_rejection_reason",
+        #     "fieldtype": "Data",
+        #     "width": 160
+        # },
 
         # ── VNC ──────────────────────────────────────────────────────────
         # {
@@ -548,48 +548,48 @@ def get_columns():
         #     "fieldtype": "Date",
         #     "width": 175
         # },
-        {
-            "label": _("VMC Production Date"),
-            "fieldname": "vnc_production_date",
-            "fieldtype": "Date",
-            "width": 150
-        },
+        # {
+        #     "label": _("VMC Production Date"),
+        #     "fieldname": "vnc_production_date",
+        #     "fieldtype": "Date",
+        #     "width": 150
+        # },
         # {
         #     "label": _("VMC Job Card No"),
         #     "fieldname": "vnc_job_card_no",
         #     "fieldtype": "Data",
         #     "width": 140
         # },
-        {
-            "label": _("VMC Machine No"),
-            "fieldname": "vnc_machine_no",
-            "fieldtype": "Data",
-            "width": 130
-        },
-        {
-            "label": _("VMC Qty Produced"),
-            "fieldname": "vnc_qty_produced",
-            "fieldtype": "Float",
-            "width": 130
-        },
-        {
-            "label": _("VMC Qty Rejected"),
-            "fieldname": "vnc_qty_rejected",
-            "fieldtype": "Float",
-            "width": 130
-        },
-        {
-            "label": _("VMC Qty Accepted"),
-            "fieldname": "vnc_qty_accepted",
-            "fieldtype": "Float",
-            "width": 130
-        },
-        {
-            "label": _("VMC Rejection Reason"),
-            "fieldname": "vnc_rejection_reason",
-            "fieldtype": "Data",
-            "width": 160
-        },
+        # {
+        #     "label": _("VMC Machine No"),
+        #     "fieldname": "vnc_machine_no",
+        #     "fieldtype": "Data",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("VMC Qty Produced"),
+        #     "fieldname": "vnc_qty_produced",
+        #     "fieldtype": "Float",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("VMC Qty Rejected"),
+        #     "fieldname": "vnc_qty_rejected",
+        #     "fieldtype": "Float",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("VMC Qty Accepted"),
+        #     "fieldname": "vnc_qty_accepted",
+        #     "fieldtype": "Float",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("VMC Rejection Reason"),
+        #     "fieldname": "vnc_rejection_reason",
+        #     "fieldtype": "Data",
+        #     "width": 160
+        # },
         {
             "label": _("CIC Challan No"),
             "fieldname": "cic_challan_no",

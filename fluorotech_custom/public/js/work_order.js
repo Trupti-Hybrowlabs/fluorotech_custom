@@ -25,9 +25,9 @@ frappe.ui.form.on("Work Order", {
             && frm.doc.docstatus === 1
             && ['Submitted', 'Not Started'].includes(frm.doc.status)) {
             if (frm.doc.custom_material_transferred) {
-                frm.page.set_indicator(__('Material Transfer Completed'), 'purple');
+                frm.page.set_indicator(__('RM Transfer Completed'), 'purple');
             } else {
-                frm.page.set_indicator(__('Transfer Pending'), 'orange');
+                frm.page.set_indicator(__('RM Transfer Pending'), 'orange');
             }
         }
         // frm.set_query('source_warehouse', () => ({ filters: { custom_batch_making: 1 } }));
