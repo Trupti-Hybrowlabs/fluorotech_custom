@@ -59,7 +59,8 @@ doctype_js = {
     "Quality Inspection": "public/js/quality_inspection.js",
     "Job Card": "public/js/job_card.js",
     "Purchase Receipt": "public/js/purchase_receipt.js",
-    "Delivery Note": "public/js/delivery_note.js"
+    "Delivery Note": "public/js/delivery_note.js",
+    "Material Request": "public/js/material_request.js"
 }
 
 
