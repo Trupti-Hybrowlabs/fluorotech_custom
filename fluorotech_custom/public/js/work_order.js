@@ -1015,8 +1015,7 @@ function rework_cancel(se_list, dialog) {
             fieldname: 'rework_qty',
             fieldtype: 'Float',
             label: __('Rework Qty'),
-            reqd: 1,
-            default: cur_frm.doc.custom_rework_qty || 0
+            reqd: 1
         }],
         primary_action_label: __('Submit'),
         primary_action: function(values) {
@@ -1025,7 +1024,7 @@ function rework_cancel(se_list, dialog) {
                 return;
             }
             frappe.confirm(
-                __('The Manufacture Stock Entry will be cancelled and recreated with {0} qty less. Continue?', [values.rework_qty]),
+                __('The Manufacture Stock Entry will be cancelled. A new one is created only if some qty is left after reducing {0}. Continue?', [values.rework_qty]),
                 () => {
                     frappe.call({
                         method: 'fluorotech_custom.config.py.work_order.rework_manufacture_entry',
@@ -1040,7 +1039,9 @@ function rework_cancel(se_list, dialog) {
                                 d.hide();
                                 dialog.hide();
                                 frappe.show_alert({
-                                    message: __('New Stock Entry {0} created and submitted', [r.message]),
+                                    message: r.message === 'cancelled_only'
+                                        ? __('Manufacture Stock Entry cancelled')
+                                        : __('New Stock Entry {0} created and submitted', [r.message]),
                                     indicator: 'green'
                                 });
                                 cur_frm.reload_doc();

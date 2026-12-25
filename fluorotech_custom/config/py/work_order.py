@@ -190,20 +190,41 @@ def rework_manufacture_entry(work_order, rework_qty, quality_inspection=None, st
 
     old = frappe.get_doc("Stock Entry", se_name)
     fg_qty = flt(old.fg_completed_qty)
-    if rework_qty >= fg_qty:
-        frappe.throw(_("Rework Qty must be less than Manufactured Qty ({0})").format(fg_qty))
+    if flt(rework_qty, 3) > flt(fg_qty, 3):
+        frappe.throw(_("Rework Qty cannot be more than Manufactured Qty ({0})").format(fg_qty))
+
+    is_full_rework = flt(rework_qty, 3) == flt(fg_qty, 3)
+
+    batches = []
+    for row in old.items:
+        batch = row.batch_no
+        if not batch and row.serial_and_batch_bundle:
+            found = frappe.get_all("Serial and Batch Entry",
+                filters={"parent": row.serial_and_batch_bundle}, pluck="batch_no")
+            if len(found) > 1:
+                frappe.throw(_("Multiple batches in row {0}, rework manually").format(row.idx))
+            batch = found[0] if found else None
+        batches.append(batch)
 
     old.cancel()
 
-    new = frappe.copy_doc(old)
-    new.fg_completed_qty = fg_qty - rework_qty
-    for row in new.items:
-        if row.is_finished_item:
-            row.qty = flt(row.qty) - rework_qty
-            row.transfer_qty = flt(row.qty) * flt(row.conversion_factor or 1)
-            row.quality_inspection = None
-    new.insert()
-    new.submit()
+    new_name = None
+    if not is_full_rework:
+        new = frappe.copy_doc(old)
+        new.fg_completed_qty = fg_qty - rework_qty
+        for row in new.items:
+            if row.is_finished_item:
+                row.qty = flt(row.qty) - rework_qty
+                row.transfer_qty = flt(row.qty) * flt(row.conversion_factor or 1)
+                row.quality_inspection = None
+        for row, batch in zip(new.items, batches):
+            row.serial_and_batch_bundle = None
+            if batch:
+                row.batch_no = batch
+                row.use_serial_batch_fields = 1
+        new.insert()
+        new.submit()
+        new_name = new.name
 
     if quality_inspection:
         frappe.db.set_value("Quality Inspection", quality_inspection, "custom_rework_qty", rework_qty)
@@ -211,8 +232,9 @@ def rework_manufacture_entry(work_order, rework_qty, quality_inspection=None, st
         frappe.db.set_value("Work Order", work_order, "custom_rework_qty", rework_qty)
 
     frappe.db.set_value("Work Order", work_order, "custom_machining_completed", 0)
+    frappe.db.set_value("Work Order", old.work_order, "status", "Returned for Rework")
 
-    return new.name
+    return new_name or "cancelled_only"
 
 
 @frappe.whitelist()

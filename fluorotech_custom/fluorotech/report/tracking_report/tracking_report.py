@@ -391,42 +391,42 @@ def get_columns():
         # },
 
         # ── STAGE INSPECTION ─────────────────────────────────────────────
-        {
-            "label": _("Observed OD"),
-            "fieldname": "observed_od",
-            "fieldtype": "Float",
-            "width": 110
-        },
-        {
-            "label": _("Observed ID"),
-            "fieldname": "observed_id",
-            "fieldtype": "Float",
-            "width": 110
-        },
-        {
-            "label": _("Observed Length"),
-            "fieldname": "observed_length",
-            "fieldtype": "Float",
-            "width": 130
-        },
-        {
-            "label": _("Accepted Qty"),
-            "fieldname": "stage_accepted_qty",
-            "fieldtype": "Float",
-            "width": 110
-        },
-        {
-            "label": _("Rejected Qty"),
-            "fieldname": "stage_rejected_qty",
-            "fieldtype": "Float",
-            "width": 110
-        },
-        {
-            "label": _("Stage Rejection Reason"),
-            "fieldname": "stage_rejection_reason",
-            "fieldtype": "Data",
-            "width": 170
-        },
+        # {
+        #     "label": _("Observed OD"),
+        #     "fieldname": "observed_od",
+        #     "fieldtype": "Float",
+        #     "width": 110
+        # },
+        # {
+        #     "label": _("Observed ID"),
+        #     "fieldname": "observed_id",
+        #     "fieldtype": "Float",
+        #     "width": 110
+        # },
+        # {
+        #     "label": _("Observed Length"),
+        #     "fieldname": "observed_length",
+        #     "fieldtype": "Float",
+        #     "width": 130
+        # },
+        # {
+        #     "label": _("Accepted Qty"),
+        #     "fieldname": "stage_accepted_qty",
+        #     "fieldtype": "Float",
+        #     "width": 110
+        # },
+        # {
+        #     "label": _("Rejected Qty"),
+        #     "fieldname": "stage_rejected_qty",
+        #     "fieldtype": "Float",
+        #     "width": 110
+        # },
+        # {
+        #     "label": _("Stage Rejection Reason"),
+        #     "fieldname": "stage_rejection_reason",
+        #     "fieldtype": "Data",
+        #     "width": 170
+        # },
         {
             "label": _("SF Challan No"),
             "fieldname": "sf_challan_no",
