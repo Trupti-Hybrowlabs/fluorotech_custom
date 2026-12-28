@@ -168,7 +168,7 @@ class OutSourceProcess(Document):
 					"description": data.description or (item_details and item_details.description),
 					"stock_uom": (item_details and item_details.stock_uom) or "",
 					"bom_no": bom_no,
-					"planned_qty": data.pending_qty,
+					"planned_qty": flt(data.qty) * (flt(data.conversion_factor) or 1),
 					"pending_qty": data.pending_qty,
 					"planned_start_date": now_datetime(),
 				},
@@ -228,6 +228,7 @@ class OutSourceProcess(Document):
 
 	def validate(self):
 		for row in self.po_items:
+			row.produced_qty = flt(self.produced_qty) 
 			row.custom_batch_no = _batch_text(row) if row.warehouse else ""
 
 	def on_submit(self):
@@ -240,7 +241,7 @@ class OutSourceProcess(Document):
 		self.cancel_work_orders()
 
 	def make_material_transfer(self):
-		rows = [d for d in self.po_items if flt(d.planned_qty) > 0]
+		rows = [d for d in self.po_items if flt(d.produced_qty) > 0]
 		if not rows:
 			frappe.throw(_("No items with quantity found in PO Items to transfer"))
 
@@ -350,13 +351,13 @@ class OutSourceProcess(Document):
 		wo_names = []
 
 		for row in self.po_items:
-			if flt(row.planned_qty) <= 0 or not row.get("bom_no"):
+			if flt(row.produced_qty) <= 0 or not row.get("bom_no"):
 				continue
 
 			wo = frappe.new_doc("Work Order")
 			wo.production_item = row.item_code
 			wo.bom_no = row.bom_no
-			wo.qty = flt(row.planned_qty)
+			wo.qty = flt(row.produced_qty)
 			wo.stock_uom = row.stock_uom
 			wo.description = row.description
 			wo.company = frappe.db.get_value("Warehouse", row.warehouse, "company")
@@ -424,10 +425,16 @@ class OutSourceProcess(Document):
 
 
 def _pending_qty(row, used, so_item_name):
-	pending = (flt(row.qty) - max(flt(row.work_order_qty), flt(row.delivered_qty), 0)) * (
-		flt(row.conversion_factor) or 1
-	)
-	return max(pending - used.get(so_item_name, 0), 0)
+	osp_wo = 0
+	if frappe.get_meta("Work Order").has_field("custom_out_source_process"):
+		osp_wo = sum(flt(q) for q in frappe.get_all("Work Order",
+			filters={"sales_order_item": so_item_name, "docstatus": 1,
+				"custom_out_source_process": ("is", "set")},
+			pluck="qty"))
+
+	other_wo = max(flt(row.work_order_qty) - osp_wo, 0)
+	done = max(used.get(so_item_name, 0) + other_wo, flt(row.delivered_qty))
+	return max(flt(row.qty) * (flt(row.conversion_factor) or 1) - done, 0)
 
 
 def _get_used_qty_by_so_item():
@@ -440,12 +447,12 @@ def _get_used_qty_by_so_item():
 			frappe.qb.from_(pi)
 			.join(fs)
 			.on(pi.parent == fs.name)
-			.select(pi.sales_order, pi.sales_order_item, pi.planned_qty)
+			.select(pi.sales_order, pi.sales_order_item, pi.planned_qty, pi.produced_qty)
 			.where((fs.docstatus == 1) & (pi.parenttype == "Out Source Process"))
 		).run(as_dict=True)
 		for r in rows:
 			if r.sales_order and r.sales_order_item:
-				used[r.sales_order_item] = used.get(r.sales_order_item, 0) + flt(r.planned_qty)
+				used[r.sales_order_item] = used.get(r.sales_order_item, 0) + (flt(r.produced_qty) or flt(r.planned_qty))
 
 		if frappe.get_meta("Out Source Process").get_field("prod_plan_references"):
 			ref = frappe.qb.DocType("Production Plan Item Reference")
@@ -507,10 +514,10 @@ def _get_fifo_batches(item_code, warehouse, qty, strict=True):
 
 def _get_transfer_lines(row):
 	if not row.get("bom_no"):
-		return [(row.item_code, flt(row.planned_qty), row.stock_uom)]
+		return [(row.item_code, flt(row.produced_qty), row.stock_uom)]
 
 	bom = frappe.get_cached_doc("BOM", row.bom_no)
-	ratio = flt(row.planned_qty) / (flt(bom.quantity) or 1)
+	ratio = flt(row.produced_qty) / (flt(bom.quantity) or 1)
 	return [(d.item_code, flt(d.stock_qty) * ratio, d.stock_uom) for d in bom.items]
 
 

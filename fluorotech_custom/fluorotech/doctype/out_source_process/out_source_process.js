@@ -13,6 +13,14 @@ frappe.ui.form.on("Out Source Process", {
 			};
 		});
 	},
+	
+	refresh(frm) {
+		const grid = frm.fields_dict.po_items.grid;
+		["produced_qty", "custom_transfer_qty"].forEach((field) => {
+			grid.update_docfield_property(field, "hidden", 1);
+		});
+		grid.reset_grid();
+	},
 
 	get_sales_orders(frm) {
 		if (!frm.doc.item_to_transfer) {

@@ -12,12 +12,14 @@
   "item_description",
   "drawing_no",
   "combine_material_name",
+  "produced_qty",
   "column_break_iuea",
   "od",
   "id",
   "length",
   "width",
   "thickness",
+  "transfer_qty",
   "section_break_ajmm",
   "get_sales_orders",
   "sales_orders",
@@ -151,6 +153,16 @@
    "fieldtype": "Table",
    "label": "PO Items",
    "options": "Production Plan Item"
+  },
+  {
+   "fieldname": "produced_qty",
+   "fieldtype": "Float",
+   "label": "Produced Qty"
+  },
+  {
+   "fieldname": "transfer_qty",
+   "fieldtype": "Float",
+   "label": "Transfer Qty"
   }
  ],
  "grid_page_length": 50,
@@ -170,7 +182,7 @@
    "link_fieldname": "custom_out_source_process"
   }
  ],
- "modified": "2026-12-22 11:28:11.393100",
+ "modified": "2026-12-28 12:30:50.282129",
  "modified_by": "Administrator",
  "module": "Fluorotech",
  "name": "Out Source Process",
