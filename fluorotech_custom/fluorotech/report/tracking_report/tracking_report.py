@@ -125,12 +125,6 @@ def get_columns():
             "width": 120
         },
         {
-            "label": _("Work Order Type"),
-            "fieldname": "sub_work_order_type",
-            "fieldtype": "Data",
-            "width": 160
-        },
-        {
             "label": _("POS No"),
             "fieldname": "pos_no",
             "fieldtype": "Data",
@@ -241,10 +235,16 @@ def get_columns():
         #     "width": 140
         # },
         {
-            "label": _("Work Order"),
+            "label": _("Work Order No"),
             "fieldname": "work_order_id",
             "fieldtype": "Dynamic Link",
             "options": "work_order_doctype",
+            "width": 160
+        },
+        {
+            "label": _("Work Order Type"),
+            "fieldname": "sub_work_order_type",
+            "fieldtype": "Data",
             "width": 160
         },
         # {
@@ -427,16 +427,16 @@ def get_columns():
         #     "fieldtype": "Data",
         #     "width": 170
         # },
+
+        {"label": _("SF Status"), "fieldname": "sf_status", "fieldtype": "Data", "width": 220},
+        {"label": _("SF Final Qty"), "fieldname": "sf_qty", "fieldtype": "Float", "width": 100},
+        {"label": _("SF Date"), "fieldname": "sf_date", "fieldtype": "Date", "width": 110},
         {
             "label": _("SF Challan No"),
             "fieldname": "sf_challan_no",
             "fieldtype": "Data",
             "width": 160
         },
-
-        {"label": _("SF Status"), "fieldname": "sf_status", "fieldtype": "Data", "width": 220},
-        {"label": _("SF Final Qty"), "fieldname": "sf_qty", "fieldtype": "Float", "width": 100},
-        {"label": _("SF Date"), "fieldname": "sf_date", "fieldtype": "Date", "width": 110},
         {"label": _("CIC Status"), "fieldname": "cic_status", "fieldtype": "Data", "width": 130},
         {"label": _("CIC Qty"), "fieldname": "cic_qty", "fieldtype": "Float", "width": 100},
         {"label": _("CIC Date"), "fieldname": "cic_date", "fieldtype": "Date", "width": 110},
