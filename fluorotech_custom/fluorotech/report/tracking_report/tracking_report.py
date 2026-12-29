@@ -4,6 +4,13 @@
 import frappe
 from frappe import _
 from frappe.utils import flt
+from io import BytesIO
+
+from frappe.desk.query_report import get_report_doc
+from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 
 def execute(filters=None):
@@ -1248,3 +1255,25 @@ def get_data(filters):
             deduped_data.append(row)
 
     return deduped_data
+
+STATUS_COLORS = {
+    "Material Transfer Completed": ("E9DDFB", "5B2AA8"),  
+    "Completed": ("D5F0DD", "16794C"),
+    "In Process": ("FFF1B8", "8A6100"),
+    "Transfer Pending": ("FFE2C7", "B4540A"),
+    "Not Started": ("FFE2C7", "B4540A"),
+    "Draft": ("FFDADA", "B52A2A"),
+    "Work Order Created": ("D9E8FF", "1D5FBF"),
+    "Under Quality Inspection": ("DDF3FF", "0B6E99"),
+    "Production Plan Not Created": ("FCE0EF", "A8326E"),
+    "Work Order Not Created": ("D3F4F7", "0A7380"),
+}
+
+
+def get_status_color(status):
+    for ending, colors in STATUS_COLORS.items():
+        if status.endswith(ending):
+            return colors
+    if status.startswith(("SF ", "CIC ")):
+        return "EBEEF0", "505A62"  
+    return "E9DDFB", "5B2AA8"     

@@ -86,6 +86,7 @@ doc_events = {
 override_whitelisted_methods = {
     "erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_receipt": "fluorotech_custom.config.py.purchase_receipt.make_purchase_receipt",
     "erpnext.manufacturing.doctype.work_order.work_order.make_stock_entry": "fluorotech_custom.config.py.stock_entry.make_stock_entry_with_transfer_check",
+    "frappe.desk.query_report.export_query": "fluorotech_custom.config.py.export_override.export_query",
 }
 # Svg Icons
 # ------------------
