@@ -532,6 +532,9 @@ def _get_transfer_lines(row):
 			continue
 		for sub in frappe.get_cached_doc("BOM", d.bom_no).items:
 			lines[sub.item_code] = (sub.item_code, qty, sub.stock_uom)
+	if not lines:
+		for d in frappe.get_cached_doc("BOM", row.bom_no).items:
+			lines[d.item_code] = (d.item_code, qty, d.stock_uom)
 	return list(lines.values())
 
 
