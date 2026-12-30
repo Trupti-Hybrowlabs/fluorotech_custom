@@ -168,7 +168,7 @@ class OutSourceProcess(Document):
 					"description": data.description or (item_details and item_details.description),
 					"stock_uom": (item_details and item_details.stock_uom) or "",
 					"bom_no": bom_no,
-					"planned_qty": flt(data.qty) * (flt(data.conversion_factor) or 1),
+					"planned_qty": flt(data.qty),
 					"pending_qty": data.pending_qty,
 					"planned_start_date": now_datetime(),
 				},
@@ -226,15 +226,36 @@ class OutSourceProcess(Document):
 	def calculate_total_planned_qty(self):
 		self.total_planned_qty = sum(flt(d.planned_qty) for d in self.po_items)
 
+	def set_pending_qty(self):
+		used = _get_used_qty_by_so_item()
+		for row in self.po_items:
+			if row.sales_order:
+				names = [row.sales_order_item]
+			else:
+				names = [d.sales_order_item for d in self.get("prod_plan_references")
+					if d.item_reference == row.sales_order_item]
+			if not any(names):
+				continue
+
+			row.pending_qty = sum(
+				_pending_qty(frappe._dict(qty=frappe.db.get_value("Sales Order Item", n, "qty")), used, n)
+				for n in names
+			)
+
+	def onload(self):
+		self.set_pending_qty()
+
 	def validate(self):
 		for row in self.po_items:
 			row.produced_qty = flt(self.produced_qty) 
 			row.custom_batch_no = _batch_text(row) if row.warehouse else ""
+		self.set_pending_qty()
 
 	def on_submit(self):
 		self.make_material_transfer()
 		self.make_work_orders()
 		_refresh_pending_qty(self.name)
+		self.set_pending_qty()
 
 	def on_cancel(self):
 		self.cancel_material_transfer()
@@ -289,6 +310,7 @@ class OutSourceProcess(Document):
 		se.set_missing_values()
 		se.insert()
 		se.submit()
+		_refresh_pending_qty(self.name)
 		self.make_quality_inspections(se, source_rows)
 
 		if self.meta.get_field("stock_entry"):
@@ -329,6 +351,8 @@ class OutSourceProcess(Document):
 				"custom_job_no": row.get("custom_job_number"),
 				"custom_customer_name": customers,
 				"custom_drawing_no": self.get("drawing_no"),
+				"custom_planned_qty": flt(row.planned_qty),
+				"custom_pending_qty": flt(frappe.db.get_value("Production Plan Item", row.name, "pending_qty")),
 			}
 			for fieldname, value in optional_values.items():
 				if value and qi.meta.get_field(fieldname):
@@ -351,13 +375,13 @@ class OutSourceProcess(Document):
 		wo_names = []
 
 		for row in self.po_items:
-			if flt(row.produced_qty) <= 0 or not row.get("bom_no"):
+			if flt(self.get("transfer_qty")) <= 0 or not row.get("bom_no"):
 				continue
 
 			wo = frappe.new_doc("Work Order")
 			wo.production_item = row.item_code
 			wo.bom_no = row.bom_no
-			wo.qty = flt(row.produced_qty)
+			wo.qty = flt(self.get("transfer_qty"))
 			wo.stock_uom = row.stock_uom
 			wo.description = row.description
 			wo.company = frappe.db.get_value("Warehouse", row.warehouse, "company")
@@ -425,50 +449,35 @@ class OutSourceProcess(Document):
 
 
 def _pending_qty(row, used, so_item_name):
-	osp_wo = 0
-	if frappe.get_meta("Work Order").has_field("custom_out_source_process"):
-		osp_wo = sum(flt(q) for q in frappe.get_all("Work Order",
-			filters={"sales_order_item": so_item_name, "docstatus": 1,
-				"custom_out_source_process": ("is", "set")},
-			pluck="qty"))
-
-	other_wo = max(flt(row.work_order_qty) - osp_wo, 0)
-	done = max(used.get(so_item_name, 0) + other_wo, flt(row.delivered_qty))
-	return max(flt(row.qty) * (flt(row.conversion_factor) or 1) - done, 0)
-
+	return max(flt(row.qty) - used.get(so_item_name, 0), 0)
 
 def _get_used_qty_by_so_item():
 	used = {}
-	try:
-		fs = frappe.qb.DocType("Out Source Process")
+	fs = frappe.qb.DocType("Out Source Process")
+	pi = frappe.qb.DocType("Production Plan Item")
+	rows = (
+		frappe.qb.from_(pi)
+		.join(fs)
+		.on(pi.parent == fs.name)
+		.select(pi.parent, pi.sales_order, pi.sales_order_item, fs.transfer_qty)
+		.where((fs.docstatus == 1) & (pi.parenttype == "Out Source Process"))
+	).run(as_dict=True)
 
-		pi = frappe.qb.DocType("Production Plan Item")
-		rows = (
-			frappe.qb.from_(pi)
-			.join(fs)
-			.on(pi.parent == fs.name)
-			.select(pi.sales_order, pi.sales_order_item, pi.planned_qty, pi.produced_qty)
-			.where((fs.docstatus == 1) & (pi.parenttype == "Out Source Process"))
-		).run(as_dict=True)
-		for r in rows:
-			if r.sales_order and r.sales_order_item:
-				used[r.sales_order_item] = used.get(r.sales_order_item, 0) + (flt(r.produced_qty) or flt(r.planned_qty))
+	for r in rows:
+		remaining = flt(r.transfer_qty)
+		if r.sales_order:
+			used[r.sales_order_item] = used.get(r.sales_order_item, 0) + remaining
+			continue
 
-		if frappe.get_meta("Out Source Process").get_field("prod_plan_references"):
-			ref = frappe.qb.DocType("Production Plan Item Reference")
-			refs = (
-				frappe.qb.from_(ref)
-				.join(fs)
-				.on(ref.parent == fs.name)
-				.select(ref.sales_order_item, ref.qty)
-				.where((fs.docstatus == 1) & (ref.parenttype == "Out Source Process"))
-			).run(as_dict=True)
-			for r in refs:
-				if r.sales_order_item:
-					used[r.sales_order_item] = used.get(r.sales_order_item, 0) + flt(r.qty)
-	except Exception:
-		frappe.log_error(frappe.get_traceback(), "Out Source Process used qty check failed")
-		return {}
+		for ref in frappe.get_all(
+			"Production Plan Item Reference",
+			filters={"parent": r.parent, "parenttype": "Out Source Process", "item_reference": r.sales_order_item},
+			fields=["sales_order_item", "qty"],
+			order_by="idx",
+		):
+			take = min(remaining, flt(ref.qty))
+			used[ref.sales_order_item] = used.get(ref.sales_order_item, 0) + take
+			remaining -= take
 
 	return used
 
@@ -516,9 +525,14 @@ def _get_transfer_lines(row):
 	if not row.get("bom_no"):
 		return [(row.item_code, flt(row.produced_qty), row.stock_uom)]
 
-	bom = frappe.get_cached_doc("BOM", row.bom_no)
-	ratio = flt(row.produced_qty) / (flt(bom.quantity) or 1)
-	return [(d.item_code, flt(d.stock_qty) * ratio, d.stock_uom) for d in bom.items]
+	qty = flt(row.parent_doc.get("transfer_qty"))
+	lines = {}
+	for d in frappe.get_cached_doc("BOM", row.bom_no).items:
+		if not d.bom_no:
+			continue
+		for sub in frappe.get_cached_doc("BOM", d.bom_no).items:
+			lines[sub.item_code] = (sub.item_code, qty, sub.stock_uom)
+	return list(lines.values())
 
 
 def _get_row_allocation(row, strict=True):

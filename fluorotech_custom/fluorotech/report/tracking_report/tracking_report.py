@@ -26,6 +26,12 @@ def get_columns():
     return [
         # ── ORDER / JOB INFO ──────────────────────────────────────────────
         {
+            "label": _("Job No"),
+            "fieldname": "job_no",
+            "fieldtype": "Data",
+            "width": 120
+        },
+        {
             "label": _("Status"),
             "fieldname": "work_order_status",
             "fieldtype": "Data",
@@ -37,18 +43,6 @@ def get_columns():
             "fieldtype": "Link",
             "options": "Sales Order",
             "width": 200
-        },
-        {
-            "label": _("Job No"),
-            "fieldname": "job_no",
-            "fieldtype": "Data",
-            "width": 120
-        },
-        {
-            "label": _("SO Enter Date"),
-            "fieldname": "po_enter_date",
-            "fieldtype": "Date",
-            "width": 110
         },
         # {
         #     "label": _("Development / Production"),
@@ -70,10 +64,22 @@ def get_columns():
             "width": 120
         },
         {
+            "label": _("SO Enter Date"),
+            "fieldname": "po_enter_date",
+            "fieldtype": "Date",
+            "width": 110
+        },
+        {
             "label": _("PO Date"),
             "fieldname": "po_date",
             "fieldtype": "Date",
             "width": 100
+        },
+        {
+            "label": _("Delivery Date"),
+            "fieldname": "delivery_date",
+            "fieldtype": "Date",
+            "width": 110
         },
         {
             "label": _("CIC Item Code"),
@@ -107,6 +113,12 @@ def get_columns():
             "fieldtype": "Data",
             "width": 130
         },
+        {
+            "label": _("POS No"),
+            "fieldname": "pos_no",
+            "fieldtype": "Data",
+            "width": 90
+        },
         # {
         #     "label": _("Dwg No. Avail/Not"),
         #     "fieldname": "dwg_available",
@@ -126,17 +138,18 @@ def get_columns():
             "width": 110
         },
         {
-            "label": _("Work Order Qty"),
-            "fieldname": "work_order_qty",
-            "fieldtype": "Float",
+            "label": _("Rate per Piece"),
+            "fieldname": "rate_per_piece",
+            "fieldtype": "Currency",
             "width": 120
         },
         {
-            "label": _("POS No"),
-            "fieldname": "pos_no",
-            "fieldtype": "Data",
-            "width": 90
+            "label": _("Total Cost"),
+            "fieldname": "total_cost",
+            "fieldtype": "Currency",
+            "width": 110
         },
+      
         # {
         #     "label": _("CIC Production Qty"),
         #     "fieldname": "cic_production_qty",
@@ -149,12 +162,6 @@ def get_columns():
         #     "fieldtype": "Float",
         #     "width": 140
         # },
-        {
-            "label": _("Finish Stock Qty"),
-            "fieldname": "finish_stock_qty",
-            "fieldtype": "Float",
-            "width": 120
-        },
         # {
         #     "label": _("Quality Accepted Qty"),
         #     "fieldname": "quality_accepted_qty",
@@ -167,18 +174,7 @@ def get_columns():
         #     "fieldtype": "Float",
         #     "width": 170
         # },
-        {
-            "label": _("Moulding Qty Required"),
-            "fieldname": "moulding_qty",
-            "fieldtype": "Float",
-            "width": 110
-        },
-        {
-            "label": _("Material"),
-            "fieldname": "material",
-            "fieldtype": "Data",
-            "width": 120
-        },
+
         {
             "label": _("OD"),
             "fieldname": "od",
@@ -209,30 +205,38 @@ def get_columns():
             "fieldtype": "Data",
             "width": 90
         },
+
         {
-            "label": _("Delivery Date"),
-            "fieldname": "delivery_date",
-            "fieldtype": "Date",
+            "label": _("Work Order Qty"),
+            "fieldname": "work_order_qty",
+            "fieldtype": "Float",
+            "width": 120
+        },
+        {
+            "label": _("Finish Stock Qty"),
+            "fieldname": "finish_stock_qty",
+            "fieldtype": "Float",
+            "width": 120
+        },
+        {
+            "label": _("Moulding Qty Required"),
+            "fieldname": "moulding_qty",
+            "fieldtype": "Float",
             "width": 110
         },
+        {
+            "label": _("Material"),
+            "fieldname": "material",
+            "fieldtype": "Data",
+            "width": 120
+        },
+       
         # {
         #     "label": _("No of Days for Dispatch"),
         #     "fieldname": "no_of_days_for_dispatch",
         #     "fieldtype": "Int",
         #     "width": 160
         # },
-        {
-            "label": _("Rate per Piece"),
-            "fieldname": "rate_per_piece",
-            "fieldtype": "Currency",
-            "width": 120
-        },
-        {
-            "label": _("Total Cost"),
-            "fieldname": "total_cost",
-            "fieldtype": "Currency",
-            "width": 110
-        },
 
         # ── MOULDING ─────────────────────────────────────────────────────
         # {
