@@ -26,16 +26,16 @@ def get_columns():
     return [
         # ── ORDER / JOB INFO ──────────────────────────────────────────────
         {
-            "label": _("Job No"),
-            "fieldname": "job_no",
-            "fieldtype": "Data",
-            "width": 120
-        },
-        {
             "label": _("Status"),
             "fieldname": "work_order_status",
             "fieldtype": "Data",
             "width": 160
+        },
+        {
+            "label": _("Job No"),
+            "fieldname": "job_no",
+            "fieldtype": "Data",
+            "width": 120
         },
         {
             "label": _("Sales Order"),
@@ -205,19 +205,6 @@ def get_columns():
             "fieldtype": "Data",
             "width": 90
         },
-
-        {
-            "label": _("Work Order Qty"),
-            "fieldname": "work_order_qty",
-            "fieldtype": "Float",
-            "width": 120
-        },
-        {
-            "label": _("Finish Stock Qty"),
-            "fieldname": "finish_stock_qty",
-            "fieldtype": "Float",
-            "width": 120
-        },
         {
             "label": _("Moulding Qty Required"),
             "fieldname": "moulding_qty",
@@ -229,6 +216,31 @@ def get_columns():
             "fieldname": "material",
             "fieldtype": "Data",
             "width": 120
+        },
+        {
+            "label": _("Finish Stock Qty"),
+            "fieldname": "finish_stock_qty",
+            "fieldtype": "Float",
+            "width": 120
+        },
+        {
+            "label": _("Work Order Qty"),
+            "fieldname": "work_order_qty",
+            "fieldtype": "Float",
+            "width": 120
+        },
+        {
+            "label": _("Work Order Type"),
+            "fieldname": "sub_work_order_type",
+            "fieldtype": "Data",
+            "width": 160
+        },
+        {
+            "label": _("Work Order No"),
+            "fieldname": "work_order_id",
+            "fieldtype": "Dynamic Link",
+            "options": "work_order_doctype",
+            "width": 160
         },
        
         # {
@@ -245,19 +257,7 @@ def get_columns():
         #     "fieldtype": "Data",
         #     "width": 140
         # },
-        {
-            "label": _("Work Order No"),
-            "fieldname": "work_order_id",
-            "fieldtype": "Dynamic Link",
-            "options": "work_order_doctype",
-            "width": 160
-        },
-        {
-            "label": _("Work Order Type"),
-            "fieldname": "sub_work_order_type",
-            "fieldtype": "Data",
-            "width": 160
-        },
+       
         # {
         #     "label": _("Moulding Production Plan Date"),
         #     "fieldname": "moulding_production_plan_date",
